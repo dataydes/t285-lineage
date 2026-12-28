@@ -1,0 +1,28 @@
+#!/sbin/sh
+# Browser fix for "lineage-16.0-v3 wifi-testeN" (SM-T285). Adds 1 file to /system.
+OUT=/proc/self/fd/$2
+say() { echo "ui_print $1" > $OUT; echo "ui_print" > $OUT; }
+die() { say "ERRO: $1"; umount /system 2>/dev/null; exit 1; }
+SYS=/dev/block/platform/sdio_emmc/by-name/SYSTEM
+RC=/system/etc/init/t285-navegador.rc
+
+say "dataydes: correcao do navegador"
+[ -f /system/build.prop ] || mount /system 2>/dev/null || mount -t ext4 $SYS /system 2>/dev/null
+[ -f /system/build.prop ] || die "nao consegui montar /system"
+mount -o rw,remount /system 2>/dev/null
+grep -q "gtexslte-wifi-teste[34]$" /system/build.prop || die "este tablet nao esta com o teste 3 ou 4"
+
+cat > /tmp/t285-navegador.rc <<'EOS'
+# The browser engine runs pages in a separate process, which must reopen this file without root.
+# atrace.rc opens it "on late-init", but this device mounts /system only after late-init has run,
+# so that action never happens and every page process aborts at start.
+on boot
+    chmod 0222 /sys/kernel/debug/tracing/trace_marker
+EOS
+cat /tmp/t285-navegador.rc > $RC
+cmp -s /tmp/t285-navegador.rc $RC || { rm -f $RC; die "a gravacao em /system falhou"; }
+chown 0:0 $RC; chmod 0644 $RC
+sync
+umount /system 2>/dev/null
+say "Pronto. Reinicie o tablet."
+exit 0

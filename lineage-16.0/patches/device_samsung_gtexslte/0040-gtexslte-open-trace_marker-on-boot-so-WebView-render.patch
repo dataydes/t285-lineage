@@ -1,0 +1,30 @@
+From 67c4c5eb8ab8958081fa0c07f0e5351555240eab Mon Sep 17 00:00:00 2001
+From: dataydes <2475990+dataydes@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 18:39:26 +0000
+Subject: [PATCH] gtexslte: open trace_marker on boot so WebView renderers can
+ start
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01TucBdrU5Z47xm6RktpeLKN
+---
+ init.sc8830.rc | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/init.sc8830.rc b/init.sc8830.rc
+index cf168b9..f079bbb 100755
+--- a/init.sc8830.rc
++++ b/init.sc8830.rc
+@@ -322,6 +322,10 @@ on boot
+     chmod 0660 /sys/class/graphics/fb0/dynamic_pclk
+     chmod 0660 /sys/class/graphics/fb0/dynamic_mipi_clk
+ 
++    # atrace.rc does this on late-init, which runs before /system is mounted here.
++    # WebView renderers abort when they cannot reopen it.
++    chmod 0222 /sys/kernel/debug/tracing/trace_marker
++
+     # for BT MAC address
+     mkdir /efs/bluetooth 0775 radio system
+     # if already exist
+-- 
+2.43.0
+

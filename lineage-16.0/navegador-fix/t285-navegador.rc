@@ -1,0 +1,5 @@
+# The browser engine runs pages in a separate process, which must reopen this file without root.
+# atrace.rc opens it "on late-init", but this device mounts /system only after late-init has run,
+# so that action never happens and every page process aborts at start.
+on boot
+    chmod 0222 /sys/kernel/debug/tracing/trace_marker
