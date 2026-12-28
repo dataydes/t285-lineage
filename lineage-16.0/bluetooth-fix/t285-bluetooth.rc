@@ -1,0 +1,5 @@
+# Android 9 has no net_bt_stack group, so the chown in init.sc8830.rc fails and the Bluetooth
+# service cannot read the factory address. It then aborts and restarts forever.
+on boot
+    chown radio bluetooth /efs/bluetooth/bt_addr
+    chmod 0640 /efs/bluetooth/bt_addr
