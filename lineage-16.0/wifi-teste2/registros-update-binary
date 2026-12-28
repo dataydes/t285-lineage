@@ -47,8 +47,19 @@ else
 # Records Wi-Fi logs for 20 minutes after boot. Changes no settings and does not read passwords.
 export PATH=/system/bin:/system/xbin:/vendor/bin
 L=/data/local/t285-wifilog
-WPA="wpa_cli -p /data/misc/wifi/sockets -i wlan0"
+WPA="wpa_cli -g @android:wpa_wlan0 -i wlan0"
 mkdir -p $L; chmod 700 $L; cd $L || exit 1
+
+# Is a drop in the radio, the router or the internet? One line per check in quedas.txt.
+sonda() {
+    G=$(ip route show table all | sed -n 's/^default via \([0-9.]*\) dev wlan0.*/\1/p' | head -n 1)
+    a=falhou; b=falhou; c=falhou
+    [ -n "$G" ] && ping -c 1 -W 2 -I wlan0 "$G" > /dev/null 2>&1 && a=ok
+    ping -c 1 -W 2 -I wlan0 8.8.8.8 > /dev/null 2>&1 && b=ok
+    timeout 4 ping -c 1 -W 2 f-droid.org > /dev/null 2>&1 && c=ok
+    echo "$(date +%H:%M:%S) link=$(cat /sys/class/net/wlan0/operstate) roteador(${G:-sem rota})=$a internet=$b nome=$c bt=$(timeout 5 settings get global bluetooth_on) sinal=$(sed -n 's/^ *wlan0: *//p' /proc/net/wireless)" >> quedas.txt
+    ip neigh show dev wlan0 >> quedas.txt 2>&1
+}
 
 snap() {
     timeout 20 dumpsys wifi > wifi.txt 2>&1
@@ -62,7 +73,7 @@ snap() {
 
 echo "inicio $(date)" >> estado.txt
 dmesg > dmesg-boot.txt 2>&1
-logcat -b all -v threadtime -f $L/log.txt -r 4096 -n 6 &
+logcat -b all -v threadtime -f $L/log.txt -r 4096 -n 10 &
 LP=$!
 i=0
 while [ $i -lt 240 ]; do
@@ -71,6 +82,7 @@ while [ $i -lt 240 ]; do
     if [ $((i % 2)) -eq 0 ]; then
         { echo "== $(date)"; timeout 3 $WPA status; ip addr show wlan0; cat /proc/net/wireless; } >> estado.txt 2>&1
     fi
+    [ $((i % 2)) -eq 1 ] && sonda
     [ $((i % 6)) -eq 5 ] && snap
     i=$((i + 1))
     sleep 5
