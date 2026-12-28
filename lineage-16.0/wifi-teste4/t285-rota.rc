@@ -1,0 +1,9 @@
+# Lets netd add the default route on kernel 3.10. Runs again whenever netd restarts.
+service t285_rota /system/bin/sh /system/bin/t285-rota.sh
+    user root
+    group root net_admin
+    disabled
+    oneshot
+
+on property:init.svc.netd=running
+    start t285_rota

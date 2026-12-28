@@ -15,7 +15,7 @@ L=/data/local/t285-wifilog
 mount -o rw,remount /system 2>/dev/null
 [ -d /data/misc ] || mount /data 2>/dev/null
 [ -d /data/misc ] || die "nao consegui montar /data"
-grep -q "gtexslte-wifi-teste[123]$" /system/build.prop || die "este tablet nao esta com o teste 1, 2 ou 3"
+grep -q "gtexslte-wifi-teste[1234]$" /system/build.prop || die "este tablet nao esta com o teste 1, 2, 3 ou 4"
 
 if [ -f $RC ] && [ -s $L/log.txt ]; then
     say "Etapa 2: copiando os registros"
