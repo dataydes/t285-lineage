@@ -1,0 +1,103 @@
+#!/sbin/sh
+# SM-T285 Wi-Fi log collector. 1st install: adds the logger. 2nd install: copies logs next to
+# this zip and removes the logger. Never touches boot.img or user data.
+OUT=/proc/self/fd/$2
+ZIP=$3
+say() { echo "ui_print $1" > $OUT; echo "ui_print" > $OUT; }
+die() { say "ERRO: $1"; umount /system 2>/dev/null; exit 1; }
+SYS=/dev/block/platform/sdio_emmc/by-name/SYSTEM
+RC=/system/etc/init/t285-wifilog.rc
+SH=/system/bin/t285-wifilog.sh
+L=/data/local/t285-wifilog
+
+[ -f /system/build.prop ] || mount /system 2>/dev/null || mount -t ext4 $SYS /system 2>/dev/null
+[ -f /system/build.prop ] || die "nao consegui montar /system"
+mount -o rw,remount /system 2>/dev/null
+[ -d /data/misc ] || mount /data 2>/dev/null
+[ -d /data/misc ] || die "nao consegui montar /data"
+grep -q "gtexslte-wifi-teste[12]$" /system/build.prop || die "este tablet nao esta com o teste 1 ou 2"
+
+if [ -f $RC ] && [ -s $L/log.txt ]; then
+    say "Etapa 2: copiando os registros"
+    D=
+    for d in "$(dirname "$ZIP")" /external_sd /sdcard; do
+        [ -d "$d" ] && [ "$d" != /tmp ] && echo ok > "$d/.t285w" 2>/dev/null && [ -s "$d/.t285w" ] && { rm -f "$d/.t285w"; D=$d; break; }
+    done
+    [ -n "$D" ] || die "nao consegui gravar no cartao"
+    F="$D/wifi-logs.tar.gz"
+    tar -czf "$F" -C /data/local t285-wifilog 2>/dev/null
+    if ! tar -tzf "$F" 2>/dev/null | grep -q "log.txt"; then
+        rm -f "$F"; F="$D/wifi-logs"
+        mkdir -p "$F" && cp $L/* "$F/" || die "a copia falhou; os registros continuam no tablet"
+        cmp -s $L/log.txt "$F/log.txt" || die "a copia falhou; os registros continuam no tablet"
+    fi
+    sync
+    rm -f /system/etc/init/t285-wifilog.rc /system/bin/t285-wifilog.sh
+    rm -rf /data/local/t285-wifilog
+    say "Pronto. Registros salvos em:"
+    say "$F"
+    say "O coletor foi removido."
+elif [ -f $RC ]; then
+    say "O coletor ja esta instalado, mas ainda nao ha registros."
+    say "Inicie o Android, tente conectar e volte aqui."
+else
+    say "Etapa 1: instalando o coletor"
+    cat > $SH <<'EOS'
+#!/system/bin/sh
+# Records Wi-Fi logs for 20 minutes after boot. Changes no settings and does not read passwords.
+export PATH=/system/bin:/system/xbin:/vendor/bin
+L=/data/local/t285-wifilog
+WPA="wpa_cli -p /data/misc/wifi/sockets -i wlan0"
+mkdir -p $L; chmod 700 $L; cd $L || exit 1
+
+snap() {
+    timeout 20 dumpsys wifi > wifi.txt 2>&1
+    timeout 20 dumpsys connectivity > conectividade.txt 2>&1
+    dmesg > dmesg.txt 2>&1
+    { date; ip addr; ip rule; ip route show table all; ip -6 route show table all; lsmod
+      ls -la /data/misc/wifi /data/misc/wifi/sockets /data/vendor/wifi /efs/wifi
+      timeout 5 iptables -t mangle -S; timeout 5 iptables -S; getprop; ps -A; } > rede.txt 2>&1
+    sync
+}
+
+echo "inicio $(date)" >> estado.txt
+dmesg > dmesg-boot.txt 2>&1
+logcat -b all -v threadtime -f $L/log.txt -r 4096 -n 6 &
+LP=$!
+i=0
+while [ $i -lt 240 ]; do
+    # the supplicant restarts with Wi-Fi, so ask for debug output again each time
+    timeout 3 $WPA log_level DEBUG > /dev/null 2>&1
+    if [ $((i % 2)) -eq 0 ]; then
+        { echo "== $(date)"; timeout 3 $WPA status; ip addr show wlan0; cat /proc/net/wireless; } >> estado.txt 2>&1
+    fi
+    [ $((i % 6)) -eq 5 ] && snap
+    i=$((i + 1))
+    sleep 5
+done
+snap
+kill $LP
+echo "fim $(date)" >> estado.txt
+sync
+EOS
+    cat > $RC <<'EOS'
+# Temporary Wi-Fi log collector. Starts only after Android has finished booting.
+service t285_wifilog /system/bin/sh /system/bin/t285-wifilog.sh
+    user root
+    group root system log readproc net_admin net_raw inet wifi
+    disabled
+    oneshot
+
+on property:sys.boot_completed=1
+    start t285_wifilog
+EOS
+    grep -q "^sync" $SH && grep -q "start t285_wifilog" $RC || { rm -f $RC $SH; die "a gravacao em /system falhou"; }
+    chown 0:2000 $SH; chmod 0755 $SH; chown 0:0 $RC; chmod 0644 $RC
+    say "Pronto. Agora:"
+    say "1. Reinicie e tente conectar ao Wi-Fi."
+    say "2. Espere 3 minutos."
+    say "3. Volte ao TWRP e instale este mesmo ZIP."
+fi
+sync
+umount /system 2>/dev/null
+exit 0
