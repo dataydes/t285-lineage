@@ -1,0 +1,57 @@
+#!/sbin/sh
+# Wi-Fi fix for "lineage-16.0-v3 wifi-teste1" (SM-T285). Changes 2 files in /system, creates 1 in /data.
+OUT=/proc/self/fd/$2
+say() { echo "ui_print $1" > $OUT; echo "ui_print" > $OUT; }
+die() { say "ERRO: $1"; say "Nada mais foi alterado."; exit 1; }
+SYS=/dev/block/platform/sdio_emmc/by-name/SYSTEM
+
+say "dataydes: correcao do Wi-Fi (teste 1 -> teste 2)"
+[ -f /system/build.prop ] || mount /system 2>/dev/null || mount -t ext4 $SYS /system 2>/dev/null
+[ -f /system/build.prop ] || die "nao consegui montar /system"
+mount -o rw,remount /system 2>/dev/null
+[ -d /data/misc/wifi ] || mount /data 2>/dev/null
+grep -q "gtexslte-wifi-teste[12]$" /system/build.prop || die "este tablet nao esta com o teste 1"
+F=/system/vendor/bin/sprdwl_load.sh
+[ -f $F ] || die "arquivo do Wi-Fi nao encontrado"
+
+# "cat >" keeps the owner, mode and SELinux label of the existing files
+cat > /tmp/sprdwl_load.sh <<'EOS'
+#!/system/bin/sh
+
+# wpa_supplicant exits when its -c file is missing, and nothing else creates it on a clean
+# install (Android 8.1 did it in libwifi_system; Android 9 does not).
+CONF=/data/misc/wifi/wpa_supplicant.conf
+if [ ! -s $CONF ]; then
+    cp /vendor/etc/wifi/wpa_supplicant.conf $CONF
+    chown wifi:wifi $CONF
+    chmod 0660 $CONF
+fi
+
+for i in $(seq 1 40); do
+    if [ -d /sys/class/net/wlan0 ]; then
+        exit 0
+    fi
+    if [ -d /sys/module/sprdwl ]; then
+        rmmod sprdwl
+    fi
+    insmod /lib/modules/sprdwl.ko
+    sleep 0.5
+done
+
+[ -d /sys/class/net/wlan0 ] && exit 0
+exit 1
+EOS
+cat /tmp/sprdwl_load.sh > $F || die "nao consegui gravar em /system"
+cmp -s /tmp/sprdwl_load.sh $F || die "a gravacao em /system falhou"
+sed 's/gtexslte-wifi-teste1$/gtexslte-wifi-teste2/' /system/build.prop > /tmp/build.prop
+[ -s /tmp/build.prop ] && cat /tmp/build.prop > /system/build.prop
+
+C=/data/misc/wifi/wpa_supplicant.conf
+if [ -d /data/misc/wifi ] && [ ! -s $C ]; then
+    cat /system/vendor/etc/wifi/wpa_supplicant.conf > $C
+    chown 1010:1010 $C; chmod 0660 $C
+fi
+sync
+umount /system 2>/dev/null
+say "Pronto. Reinicie e ligue o Wi-Fi."
+exit 0
