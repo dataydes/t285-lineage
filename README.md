@@ -1,3 +1,5 @@
+> ⚠ Este é um fork de estudo do projeto [Simi4/t285-lineage](https://github.com/Simi4/t285-lineage), desenvolvido com ajuda de inteligência artificial (Claude). Use por sua conta e risco.
+
 # LineageOS 14.1 (Android 7.1.2) for the Galaxy Tab A 7.0 LTE 2016 — SM-T285 (`gtexslte`)
 
 An up-to-date, unofficial LineageOS 14.1 build for the **SM-T285** (the Spreadtrum SC9830 LTE
