@@ -1,0 +1,31 @@
+#!/sbin/sh
+# Wi-Fi connection fix for "lineage-16.0-v3 wifi-teste2" (SM-T285). Adds 2 links in /system/etc.
+#
+# /vendor/bin/download looks for the radio settings in /system/etc, but the ROM ships them in
+# /vendor/etc. When they are missing it sends the chip 4096 zero bytes, so the tablet hears
+# networks and never gets an answer from them.
+OUT=/proc/self/fd/$2
+say() { echo "ui_print $1" > $OUT; echo "ui_print" > $OUT; }
+die() { say "ERRO: $1"; umount /system 2>/dev/null; exit 1; }
+SYS=/dev/block/platform/sdio_emmc/by-name/SYSTEM
+
+say "dataydes: correcao do Wi-Fi (teste 2 -> teste 3)"
+[ -f /system/build.prop ] || mount /system 2>/dev/null || mount -t ext4 $SYS /system 2>/dev/null
+[ -f /system/build.prop ] || die "nao consegui montar /system"
+mount -o rw,remount /system 2>/dev/null
+grep -q "gtexslte-wifi-teste[23]$" /system/build.prop || die "este tablet nao esta com o teste 2"
+
+for n in connectivity_configure.ini connectivity_calibration.ini; do
+    [ -s /system/vendor/etc/$n ] || die "falta $n na ROM"
+done
+for n in connectivity_configure.ini connectivity_calibration.ini; do
+    [ -e /system/etc/$n ] || [ -L /system/etc/$n ] || ln -s /vendor/etc/$n /system/etc/$n
+    [ "$(readlink /system/etc/$n)" = /vendor/etc/$n ] || [ -s /system/etc/$n ] || die "nao consegui gravar $n"
+done
+
+sed 's/gtexslte-wifi-teste2$/gtexslte-wifi-teste3/' /system/build.prop > /tmp/build.prop
+[ -s /tmp/build.prop ] && cat /tmp/build.prop > /system/build.prop
+sync
+umount /system 2>/dev/null
+say "Pronto. Reinicie e conecte ao Wi-Fi."
+exit 0
