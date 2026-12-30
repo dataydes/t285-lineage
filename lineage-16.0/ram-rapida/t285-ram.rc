@@ -1,0 +1,9 @@
+# Keeps the memory (DDR) at full speed while the screen is on. See t285-ram.c.
+service t285_ram /system/bin/t285-ram
+    user root
+    group root system
+    disabled
+    seclabel u:r:su:s0
+
+on boot
+    start t285_ram
