@@ -1,0 +1,177 @@
+From abe300dbc29a1dd8be2609e7f2fcac3f74f0f5f1 Mon Sep 17 00:00:00 2001
+From: dataydes <2475990+dataydes@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 20:15:19 +0000
+Subject: [PATCH 74/76] sprd: scenario_dfs: restore the DDR clock when the
+ screen comes on
+
+early_suspend drops the DDR to 192 MHz and only late_resume raises it back to
+640 MHz. Android 9 never writes "on" to /sys/power/state, so when a wakelock
+keeps the suspend work from running the clock stays low with the screen on.
+Follow the framebuffer blank events too, never lower the clock with the screen
+on, serialize the requests and retry when the CP refuses one.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01TucBdrU5Z47xm6RktpeLKN
+---
+ drivers/misc/scx35_scenario_dmc.c | 86 ++++++++++++++++++++++++++++---
+ 1 file changed, 78 insertions(+), 8 deletions(-)
+
+diff --git a/drivers/misc/scx35_scenario_dmc.c b/drivers/misc/scx35_scenario_dmc.c
+index e74c108a..52f3e2d9 100644
+--- a/drivers/misc/scx35_scenario_dmc.c
++++ b/drivers/misc/scx35_scenario_dmc.c
+@@ -20,6 +20,10 @@
+ #include <soc/sprd/arch_misc.h>
+ #include <linux/sched.h>
+ #include <linux/kthread.h>
++#include <linux/fb.h>
++#include <linux/mutex.h>
++#include <linux/notifier.h>
++#include <linux/workqueue.h>
+ 
+ 
+ #define MAX_DDR_FREQ 640
+@@ -128,15 +132,18 @@ int dfs_request(unsigned int freq)
+ 			break;
+ 		case DFS_RET_ADJ_VER_FAIL:
+ 			printk("%s, dfs verify fail!current freq:%d\n",__func__,msg.value);
++			err = -EAGAIN;
+ 			break;
+ 		case DFS_RET_ADJ_BUSY:
+ 			printk("%s, dfs busy!current freq:%d\n",__func__,msg.value);
++			err = -EAGAIN;
+ 			break;
+ 		case DFS_RET_ADJ_NOCHANGE:
+ 			printk("%s, dfs target no change!current freq:%d\n",__func__,msg.value);
+ 			break;
+ 		case DFS_RET_ADJ_FAIL:
+ 			printk("%s, dfs fail!current freq:%d\n",__func__,msg.value);
++			err = -EAGAIN;
+ 			break;
+ 		case DFS_RET_DISABLE:
+ 			printk("%s, dfs is disabled!current freq:%d\n",__func__,msg.value);
+@@ -146,7 +153,7 @@ int dfs_request(unsigned int freq)
+ 			break;
+ 	}
+ 		
+-	return 0;
++	return err;
+ }
+ 
+ int dfs_enable(void)
+@@ -193,20 +200,78 @@ static int dfs_smsg_thread(void *data)
+ 	return 0;
+ }
+ 
+-static void scenario_dfs_early_suspend(struct early_suspend *h)
++/*
++ * The DDR runs at MIN_DDR_FREQ while the screen is off. It used to go back to
++ * MAX_DDR_FREQ only from the late_resume handler, but Android 9 never writes
++ * "on" to /sys/power/state. When the screen comes back while a wakelock keeps
++ * the suspend work from running, nobody restored the clock and the whole
++ * system ran with slow memory. Follow the framebuffer as well.
++ */
++static DEFINE_MUTEX(dfs_set_lock);
++static bool dfs_screen_on = true;
++
++/* dfs_request() sends the global freq: keep the two together, one at a time */
++static int dfs_set_freq(unsigned int new_freq)
+ {
++	int err;
++
++	mutex_lock(&dfs_set_lock);
++	/* the screen came back while this request was waiting */
++	if (new_freq < MAX_DDR_FREQ && ACCESS_ONCE(dfs_screen_on)) {
++		mutex_unlock(&dfs_set_lock);
++		return 0;
++	}
+ 	spin_lock(&dfs_request_lock);
+-	freq = MIN_DDR_FREQ;
++	freq = new_freq;
+ 	spin_unlock(&dfs_request_lock);
+-	dfs_request(freq);
++	err = dfs_request(new_freq);
++	mutex_unlock(&dfs_set_lock);
++	return err;
++}
++
++#define DFS_MAX_RETRIES 5
++static int dfs_retries;
++static void dfs_max_work_fn(struct work_struct *work);
++static DECLARE_DELAYED_WORK(dfs_max_work, dfs_max_work_fn);
++
++static void dfs_max_work_fn(struct work_struct *work)
++{
++	if (!ACCESS_ONCE(dfs_screen_on))
++		return;
++	if (dfs_set_freq(MAX_DDR_FREQ) < 0 && dfs_retries++ < DFS_MAX_RETRIES)
++		schedule_delayed_work(&dfs_max_work, HZ);
++}
++
++static int dfs_fb_notify(struct notifier_block *nb, unsigned long event,
++			 void *data)
++{
++	struct fb_event *evdata = data;
++
++	if (event != FB_EVENT_BLANK || !evdata || !evdata->data)
++		return NOTIFY_DONE;
++
++	if (*(int *)evdata->data == FB_BLANK_UNBLANK) {
++		ACCESS_ONCE(dfs_screen_on) = true;
++		dfs_retries = 0;
++		mod_delayed_work(system_wq, &dfs_max_work, 0);
++	} else {
++		ACCESS_ONCE(dfs_screen_on) = false;
++	}
++	return NOTIFY_OK;
++}
++
++static struct notifier_block dfs_fb_nb = {
++	.notifier_call = dfs_fb_notify,
++};
++
++static void scenario_dfs_early_suspend(struct early_suspend *h)
++{
++	dfs_set_freq(MIN_DDR_FREQ);
+ }
+ 
+ static void scenoario_dfs_late_resume(struct early_suspend *h)
+ {
+-	spin_lock(&dfs_request_lock);
+-	freq = MAX_DDR_FREQ;
+-	spin_unlock(&dfs_request_lock);
+-	dfs_request(freq);
++	dfs_set_freq(MAX_DDR_FREQ);
+ }
+ 
+ static struct early_suspend scenario_dfs_early_suspend_desc = {
+@@ -245,7 +310,9 @@ ssize_t scenario_dfs_write(struct file *file, const char __user *buf,
+ 		printk(KERN_ERR "%s, invalid freq value\n",__func__);
+ 		return -EINVAL;
+ 		}
++	mutex_lock(&dfs_set_lock);
+ 	dfs_request(freq);
++	mutex_unlock(&dfs_set_lock);
+ 	return count;
+ }
+ 
+@@ -283,6 +350,7 @@ static int __init scenario_dfs_init(void)
+ 
+ 	register_early_suspend(&scenario_dfs_early_suspend_desc);
+ 	register_early_suspend(&scenoario_dfs_late_resume_desc);
++	fb_register_client(&dfs_fb_nb);
+ 	return misc_register(&scenario_dfs_dev);
+ }
+ 
+@@ -290,6 +358,8 @@ late_initcall(scenario_dfs_init);
+ 
+ static void __exit scenario_dfs_exit(void)
+ {
++	fb_unregister_client(&dfs_fb_nb);
++	cancel_delayed_work_sync(&dfs_max_work);
+ 	unregister_early_suspend(&scenario_dfs_early_suspend_desc);
+ 	unregister_early_suspend(&scenoario_dfs_late_resume_desc);
+ 	misc_deregister(&scenario_dfs_dev);
+-- 
+2.43.0
+

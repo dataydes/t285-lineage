@@ -1,0 +1,33 @@
+# Performance kernel for the SM-T285 (Android 9)
+
+Made with AI help. **Not tested on a tablet yet.**
+
+Patches 0074 to 0076 in `../patches/kernel_samsung_gtexslte`:
+
+| Patch | What it does |
+|---|---|
+| 0074 | The DDR drops to 192 MHz when the screen goes off. Only `late_resume` raised it back to 640 MHz, and Android 9 does not always trigger it. The clock now follows the screen too. |
+| 0075 | Builds with `-O2` instead of `-Os`. |
+| 0076 | Drops `CONFIG_AUDITSYSCALL`, which puts every app's system calls on the slow path. SELinux denials are still logged. |
+
+No overclock: CPU, GPU and DDR keep the limits of the original kernel.
+
+## Building
+
+- Source: `smt285/kernel_samsung_gtexslte` at `f5ec431e` plus every patch of that folder.
+- Compiler: branch `lineage-17.1` of `LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9`.
+- Host tools on a recent Linux need `HOSTCFLAGS="-O2 -fcommon -w"`.
+- Build `gtexslte_defconfig`, `zImage`, then `external_module/wifi` against the same tree. The Wi-Fi module of the old kernel does not load in this one (73 of 154 symbol checksums differ).
+
+Up to patch 0073 this setup, in the author's folder layout, gives an image of exactly the size of the v3 release
+(11,718,320 bytes), and the released Wi-Fi module matches it in all 154 symbols.
+
+## Packing
+
+    python3 -I mkboot.py <boot.img of v3> <zImage> <sprdwl.ko> boot-novo.img
+    ./pack.sh boot-novo.img "kernel de desempenho v1" t285-kernel-desempenho-v1.zip
+    ./pack.sh <boot.img of v3> "volta ao kernel original (v3)" t285-kernel-original-v3.zip
+
+`mkboot.py` keeps the header, device tree and ramdisk of v3 and swaps the kernel and `sprdwl.ko`. The ZIPs write only
+the KERNEL partition and read it back. TWRP lives in another partition, so the undo ZIP works even if the new kernel
+does not start.
