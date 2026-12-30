@@ -8,6 +8,12 @@ static const M*lm;static unsigned li;static int n;static int64_t lt;
 static void ts(int64_t t,int32_t msg,const M*m,unsigned i,void*u){(void)msg;(void)u;lm=m;li=i;lt=t;n++;}
 typedef struct{uint32_t c[16];void**ops;void*p;}D;
 typedef struct{uint32_t a[5];struct{int(*o)(void*,const char*,D**);}*m;uint32_t b[26];int(*n)(void);int(*i)(int,void*);}H;
+/* Android 9's window: every setting frees all buffers */
+static int bufs[8],nq,sets,lost;static void drop(void){sets++;for(int i=0;i<8;i++)bufs[i]=0xDEAD;}
+static int dq(void*w,void**b,int*s){(void)w;int i=nq++%8;if(bufs[i]!=0x600D)bufs[i]=0x600D;*b=&bufs[i];*s=1;return 0;}
+static int eq(void*w,int*b){(void)w;lost+=*b!=0x600D;return 0;} static int cnt(void*w,int n){(void)w;(void)n;drop();return 0;}
+static int geo(void*w,int x,int y,int f){(void)w;(void)x;(void)y;(void)f;drop();return 0;}
+static void*winops[11]={dq,eq,eq,cnt,geo,0,cnt};
 #define F(i,T) ((T)d->ops[i])
 int main(int c,char**v){(void)c;
   void*h=dlopen(v[1],RTLD_NOW),*o=dlopen(v[2],RTLD_NOW);if(!h||!o){printf("%s\n",dlerror());return 2;}
@@ -35,5 +41,10 @@ int main(int c,char**v){(void)c;
     int*cl=dlsym(o,"closed"),c0=*cl; if(k&1)F(21,void(*)(D*))(d); /* Android 9 closes without release */
     CHECK(((int(*)(D*))d->c[15])(d)==0&&*cl==c0+1,"closed %s release",k&1?"after":"without");int al=0;for(int i=0;i<np;i++)al+=pool[i].alive;CHECK(!al,"all memory released");
   }
+  {CHECK(!m->m->o(m,"1",&d),"open for the preview window");void(*st)(void)=dlsym(o,"win_start");int(*sp)(void)=dlsym(o,"win_stop");
+   int(*sw)(D*,void*)=F(0,int(*)(D*,void*));*fw=720;*fh=480;sw(d,winops);CHECK(sets==4,"settings reach the window (%d)",sets);
+   st();sw(d,winops);CHECK(sets==4,"same settings with the preview running are dropped");st();CHECK(!sp()&&!lost,"buffers still good when the preview stops");
+   sets=0;sw(d,winops);CHECK(sets==4,"after the preview stops they reach the window again (%d)",sets);
+   st();*fw=640;sets=0;sw(d,winops);CHECK(sets>0,"another size is not dropped");sw(d,0);((int(*)(D*))d->c[15])(d);}
   CHECK(!nouser,"memory always asked for with the user pointer");
   printf("%d failures\n",failures);return failures;}

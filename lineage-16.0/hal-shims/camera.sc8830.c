@@ -40,6 +40,19 @@ typedef void (*data_ts_cb)(int64_t, int32_t, const camera_memory_t *, unsigned, 
 typedef camera_memory_t *(*get_memory_cb)(int, size_t, unsigned, void *);
 
 struct camera_device;
+typedef struct preview_ops {
+  int (*dequeue_buffer)(struct preview_ops *, void **, int *);
+  int (*enqueue_buffer)(struct preview_ops *, void *);
+  int (*cancel_buffer)(struct preview_ops *, void *);
+  int (*set_buffer_count)(struct preview_ops *, int);
+  int (*set_buffers_geometry)(struct preview_ops *, int, int, int);
+  int (*set_crop)(struct preview_ops *, int, int, int, int);
+  int (*set_usage)(struct preview_ops *, int);
+  int (*set_swap_interval)(struct preview_ops *, int);
+  int (*get_min_undequeued_buffer_count)(const struct preview_ops *, int *);
+  int (*lock_buffer)(struct preview_ops *, void *);
+  int (*set_timestamp)(struct preview_ops *, int64_t);
+} preview_ops_t;
 typedef struct {
   int (*set_preview_window)(struct camera_device *, void *);
   void (*set_callbacks)(struct camera_device *, notify_cb, data_cb, data_ts_cb,
@@ -192,7 +205,111 @@ static void on_timestamp(int64_t ts, int32_t msg, const camera_memory_t *data,
   fw_timestamp(ts, msg, video, index, user);
 }
 
+/* ---- preview window ---- */
+
+/* When the picture size changes at the start of a recording, the preview restarts
+ * by itself and the framework then sets the same window again. The HAL answers by
+ * repeating the same settings with the preview running, and Android 9 frees every
+ * buffer at each of them, even if nothing changed: the HAL is left with dead
+ * buffers and crashes. So drop the settings that repeat while it holds buffers. */
+#define HELD 32
+static preview_ops_t *win; /* the framework's window */
+static void *held[HELD];
+static int nheld, last_count, last_usage, last_geo[3];
+
+static int holds_buffers(void) {
+  pthread_mutex_lock(&lock);
+  int n = nheld;
+  pthread_mutex_unlock(&lock);
+  return n;
+}
+
+static void forget_buffers(void) {
+  pthread_mutex_lock(&lock);
+  nheld = 0;
+  pthread_mutex_unlock(&lock);
+}
+
+static int w_dequeue(preview_ops_t *w, void **buf, int *stride) {
+  (void)w;
+  int r = win->dequeue_buffer(win, buf, stride);
+  if (r || !buf || !*buf) return r;
+  pthread_mutex_lock(&lock);
+  int i = 0;
+  while (i < nheld && held[i] != *buf) i++;
+  if (i == nheld && nheld < HELD) held[nheld++] = *buf;
+  pthread_mutex_unlock(&lock);
+  return r;
+}
+
+static int w_enqueue(preview_ops_t *w, void *buf) {
+  (void)w;
+  return win->enqueue_buffer(win, buf);
+}
+
+static int w_cancel(preview_ops_t *w, void *buf) {
+  (void)w;
+  pthread_mutex_lock(&lock);
+  for (int i = 0; i < nheld; i++)
+    if (held[i] == buf) held[i--] = held[--nheld];
+  pthread_mutex_unlock(&lock);
+  return win->cancel_buffer(win, buf);
+}
+
+static int w_count(preview_ops_t *w, int n) {
+  (void)w;
+  if (holds_buffers() && n == last_count) return 0;
+  forget_buffers();
+  last_count = n;
+  return win->set_buffer_count(win, n);
+}
+
+static int w_geometry(preview_ops_t *w, int x, int y, int f) {
+  (void)w;
+  if (holds_buffers() && x == last_geo[0] && y == last_geo[1] && f == last_geo[2]) return 0;
+  forget_buffers();
+  last_geo[0] = x, last_geo[1] = y, last_geo[2] = f;
+  return win->set_buffers_geometry(win, x, y, f);
+}
+
+static int w_usage(preview_ops_t *w, int u) {
+  (void)w;
+  if (holds_buffers() && u == last_usage) return 0;
+  forget_buffers();
+  last_usage = u;
+  return win->set_usage(win, u);
+}
+
+static int w_crop(preview_ops_t *w, int l, int t, int r, int b) {
+  (void)w;
+  return win->set_crop(win, l, t, r, b);
+}
+static int w_swap(preview_ops_t *w, int i) {
+  (void)w;
+  return win->set_swap_interval(win, i);
+}
+static int w_min(const preview_ops_t *w, int *n) {
+  (void)w;
+  return win->get_min_undequeued_buffer_count(win, n);
+}
+static int w_lock(preview_ops_t *w, void *buf) {
+  (void)w;
+  return win->lock_buffer(win, buf);
+}
+static int w_time(preview_ops_t *w, int64_t t) {
+  (void)w;
+  return win->set_timestamp(win, t);
+}
+
+static preview_ops_t wrapped = {w_dequeue, w_enqueue, w_cancel, w_count, w_geometry, w_crop,
+                                w_usage,   w_swap,    w_min,    w_lock,  w_time};
+
 /* ---- device operations ---- */
+
+static int set_preview_window(camera_device_t *dev, void *w) {
+  if (w) win = w; /* kept when it goes away: the HAL may still give buffers back */
+  return oops->set_preview_window(dev, w ? &wrapped : NULL);
+}
 
 static void set_callbacks(camera_device_t *dev, notify_cb n, data_cb d, data_ts_cb ts,
                           get_memory_cb mem, void *user) {
@@ -281,6 +398,7 @@ static void release(camera_device_t *dev) {
 static int close_device(camera_device_t *dev) {
   int r = oclose(dev);
   drop_video();
+  forget_buffers();
   return r;
 }
 
@@ -306,6 +424,7 @@ static int module_open(const hw_module_t *m, const char *id, camera_device_t **d
   if ((*dev)->ops != &ops) {
     oops = (*dev)->ops;
     ops = *oops;
+    ops.set_preview_window = set_preview_window;
     ops.set_callbacks = set_callbacks;
     ops.store_meta_data_in_buffers = store_meta_data_in_buffers;
     ops.start_recording = start_recording;

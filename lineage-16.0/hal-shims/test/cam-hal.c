@@ -19,7 +19,13 @@ EXP void frame(int i){ if(!pic)pic=malloc(4096*2048);
 EXP const char*vs="preferred-preview-size-for-video=1x1;video-size-values=2x2;video-size=1280x720;zsl=0";
 static char*getp(D*d){(void)d;return(char*)vs;} static void putp(D*d,char*p){(void)d;(void)p;}
 static void release(D*d){(void)d;stop_preview();released_all++;}
-static void*ops[23]={[1]=set_cb,[8]=store,[9]=start,[12]=rel,[18]=getp,[19]=putp,[21]=release};
+/* preview: set_window repeats the settings, stop cancels every buffer, like the real one */
+typedef struct W{int(*dq)(struct W*,void**,int*);int(*eq)(struct W*,void*);int(*ca)(struct W*,void*);int(*cnt)(struct W*,int);int(*geo)(struct W*,int,int,int);void*crop;int(*us)(struct W*,int);void*x[4];}W;
+static W*pw;static void*pb[8];
+static int set_win(D*d,void*w){(void)d;pw=w;if(!w)return 0;pw->us(pw,0x130);pw->cnt(pw,8);pw->geo(pw,fw,fh,17);pw->us(pw,0x130);return 0;}
+EXP void win_start(void){int s;for(int i=0;i<8;i++)pw->dq(pw,&pb[i],&s);for(int i=0;i<20;i++){void*b;pw->eq(pw,pb[i%8]);pw->dq(pw,&b,&s);}}
+EXP int win_stop(void){int bad=0;for(int i=0;i<8;i++){if(*(int*)pb[i]!=0x600D)bad++;pw->ca(pw,pb[i]);}return bad;}
+static void*ops[23]={[0]=set_win,[1]=set_cb,[8]=store,[9]=start,[12]=rel,[18]=getp,[19]=putp,[21]=release};
 static uint32_t dev[18];
 EXP int closed;static int cl(D*d){(void)d;stop_preview();closed++;return 0;}
 static int op(void*m,const char*id,void**d){(void)m;(void)id;dev[15]=(uint32_t)cl;dev[16]=(uint32_t)ops;*d=dev;return 0;}
