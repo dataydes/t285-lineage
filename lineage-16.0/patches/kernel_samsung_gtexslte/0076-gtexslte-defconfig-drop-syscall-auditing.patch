@@ -1,4 +1,4 @@
-From 16aaa41208c2f36add32a40c4ada60aa0dbef9af Mon Sep 17 00:00:00 2001
+From facf0f893133c28220f0e5755f58c95b1b7316f6 Mon Sep 17 00:00:00 2001
 From: dataydes <2475990+dataydes@users.noreply.github.com>
 Date: Wed, 30 Dec 2026 20:18:41 +0000
 Subject: [PATCH 76/76] gtexslte: defconfig: drop syscall auditing

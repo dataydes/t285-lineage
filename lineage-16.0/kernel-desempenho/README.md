@@ -6,9 +6,9 @@ Patches 0074 to 0076 in `../patches/kernel_samsung_gtexslte`:
 
 | Patch | What it does |
 |---|---|
-| 0074 | The DDR drops to 192 MHz when the screen goes off. Only `late_resume` raised it back to 640 MHz, and Android 9 does not always trigger it. The clock now follows the screen too. |
-| 0075 | Builds with `-O2` instead of `-Os`. |
+| 0074 | The DDR clock follows the screen (640 MHz on, 192 MHz off) instead of `early_suspend`, which Android 9 triggers with the screen on. This halved the speed of the tablet; see `../ram-rapida` for the measurements. |
 | 0076 | Drops `CONFIG_AUDITSYSCALL`, which puts every app's system calls on the slow path. SELinux denials are still logged. |
+| 0075 | Builds with `-O2` instead of `-Os`. |
 
 No overclock: CPU, GPU and DDR keep the limits of the original kernel.
 
@@ -25,7 +25,7 @@ Up to patch 0073 this setup, in the author's folder layout, gives an image of ex
 ## Packing
 
     python3 -I mkboot.py <boot.img of v3> <zImage> <sprdwl.ko> boot-novo.img
-    ./pack.sh boot-novo.img "kernel de desempenho v1" t285-kernel-desempenho-v1.zip
+    ./pack.sh boot-novo.img "kernel de desempenho v2" t285-kernel-desempenho-v2.zip
     ./pack.sh <boot.img of v3> "volta ao kernel original (v3)" t285-kernel-original-v3.zip
 
 `mkboot.py` keeps the header, device tree and ramdisk of v3 and swaps the kernel and `sprdwl.ko`. The ZIPs write only

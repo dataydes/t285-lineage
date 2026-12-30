@@ -1,4 +1,4 @@
-From 6869f91ac3683196cfb7d736d1e0b3343a688df2 Mon Sep 17 00:00:00 2001
+From 0aa6f2b78b9367163fdbd5371adbfcf823371136 Mon Sep 17 00:00:00 2001
 From: dataydes <2475990+dataydes@users.noreply.github.com>
 Date: Wed, 30 Dec 2026 20:15:20 +0000
 Subject: [PATCH 75/76] gtexslte: defconfig: optimize for speed (-O2) instead
