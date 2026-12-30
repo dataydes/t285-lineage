@@ -32,7 +32,8 @@ int main(int c,char**v){(void)c;
     CHECK(!bad,"pictures right (%d wrong), %d ms for 16",bad,(int)(ms()-t0));
     CHECK(!rbad&&!*br,"frames given back to the HAL");
     if(k==2){stopp();F(12,void(*)(D*,const void*))(d,(uint8_t*)lm->data);CHECK(1,"late frame after the preview stopped");}
-    F(21,void(*)(D*))(d);int al=0;for(int i=0;i<np;i++)al+=pool[i].alive;CHECK(!al,"all memory released");
+    int*cl=dlsym(o,"closed"),c0=*cl; if(k&1)F(21,void(*)(D*))(d); /* Android 9 closes without release */
+    CHECK(((int(*)(D*))d->c[15])(d)==0&&*cl==c0+1,"closed %s release",k&1?"after":"without");int al=0;for(int i=0;i<np;i++)al+=pool[i].alive;CHECK(!al,"all memory released");
   }
   CHECK(!nouser,"memory always asked for with the user pointer");
   printf("%d failures\n",failures);return failures;}

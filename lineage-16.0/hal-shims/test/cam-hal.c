@@ -21,7 +21,8 @@ static char*getp(D*d){(void)d;return(char*)vs;} static void putp(D*d,char*p){(vo
 static void release(D*d){(void)d;stop_preview();released_all++;}
 static void*ops[23]={[1]=set_cb,[8]=store,[9]=start,[12]=rel,[18]=getp,[19]=putp,[21]=release};
 static uint32_t dev[18];
-static int op(void*m,const char*id,void**d){(void)m;(void)id;dev[16]=(uint32_t)ops;*d=dev;return 0;}
+EXP int closed;static int cl(D*d){(void)d;stop_preview();closed++;return 0;}
+static int op(void*m,const char*id,void**d){(void)m;(void)id;dev[15]=(uint32_t)cl;dev[16]=(uint32_t)ops;*d=dev;return 0;}
 static struct{int(*o)(void*,const char*,void**);}me={op};
 static int num(void){return 2;} static int info(int i,void*p){(void)p;return i>1?-22:0;}
 EXP struct{uint32_t a[5];void*m;uint32_t b[26];int(*n)(void);int(*i)(int,void*);uint32_t r[10];}HMI={.m=&me,.n=num,.i=info};

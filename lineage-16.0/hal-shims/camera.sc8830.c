@@ -92,6 +92,7 @@ _Static_assert(sizeof(camera_module_t) == 176, "camera_module_t");
 static camera_module_t *orig;
 static const camera_ops_t *oops; /* the original operations */
 static camera_ops_t ops;
+static int (*oclose)(struct camera_device *);
 static pthread_mutex_t lock;
 
 /* The HAL runs one camera at a time, so one set of state is enough. */
@@ -264,10 +265,23 @@ static void release_recording_frame(camera_device_t *dev, const void *opaque) {
   oops->release_recording_frame(dev, p);
 }
 
-static void release(camera_device_t *dev) {
-  oops->release(dev);
+/* the memory belongs to one session: the next one cannot use it */
+static void drop_video(void) {
   if (video) video->release(video);
   video = NULL;
+}
+
+static void release(camera_device_t *dev) {
+  oops->release(dev);
+  drop_video();
+}
+
+/* Android 9 closes the camera without calling release first. The original goes
+ * first, as it stops the threads that deliver frames. */
+static int close_device(camera_device_t *dev) {
+  int r = oclose(dev);
+  drop_video();
+  return r;
 }
 
 /* ---- module ---- */
@@ -298,6 +312,10 @@ static int module_open(const hw_module_t *m, const char *id, camera_device_t **d
     ops.release_recording_frame = release_recording_frame;
     ops.release = release;
     (*dev)->ops = &ops;
+  }
+  if ((*dev)->close != close_device) {
+    oclose = (*dev)->close;
+    (*dev)->close = close_device;
   }
   return 0;
 }
