@@ -49,5 +49,5 @@ with zipfile.ZipFile(dst_zip, "w") as o:
         elif zi.filename == "system/build.prop": o.writestr(ni, open(build_prop, "rb").read())
         elif zi.filename.endswith("updater-script"):
             s = z.read(zi).decode()
-            o.writestr(ni, 'ui_print("dataydes: v3 corrigido + F-Droid (teste 6)");\n' + s)
+            o.writestr(ni, 'ui_print("dataydes: v3 corrigido + F-Droid (teste 7)");\n' + s)
         else: o.writestr(ni, z.read(zi))

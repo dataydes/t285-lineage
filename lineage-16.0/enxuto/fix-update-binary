@@ -13,7 +13,7 @@ say "dataydes: Android enxuto"
 [ -f /system/build.prop ] || mount /system 2>/dev/null || mount -t ext4 $SYS /system 2>/dev/null
 [ -f /system/build.prop ] || die "nao consegui montar /system"
 mount -o rw,remount /system 2>/dev/null
-grep -q "gtexslte-wifi-teste[3456]$" /system/build.prop || die "este tablet nao esta com o teste 3, 4, 5 ou 6"
+grep -q "gtexslte-wifi-teste[34567]$" /system/build.prop || die "este tablet nao esta com o teste 3, 4, 5, 6 ou 7"
 
 modo=ligar
 [ "$(cat $M 2>/dev/null)" = ligar ] && modo=desligar

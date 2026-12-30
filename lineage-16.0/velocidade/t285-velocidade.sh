@@ -24,7 +24,9 @@ com.android.packageinstaller
 com.android.camera2
 com.android.gallery3d
 com.android.bluetooth"
-MEDIDOS="com.android.settings org.lineageos.jelly com.android.gallery3d"
+# "am start -W" only reports a time when it is given the exact screen
+MEDIDOS="com.android.settings/.Settings org.lineageos.jelly/.MainActivity
+com.android.gallery3d/.app.GalleryActivity"
 
 diz() { echo "$*" >> "$REL"; chown 1023:1023 "$REL"; chmod 0664 "$REL"; }
 
@@ -36,12 +38,11 @@ medir() {
     for p in $MEDIDOS; do
         t=
         for i in 1 2 3; do
-            n=$(timeout 30 $AM start -W -S -a android.intent.action.MAIN \
-                -c android.intent.category.LAUNCHER -p "$p" < /dev/null 2>&1 | sed -n 's/^TotalTime: //p')
+            n=$(timeout 30 $AM start -W -S -n "$p" < /dev/null 2>&1 | sed -n 's/^TotalTime: //p')
             t="$t ${n:-?}"
             sleep "$PAUSA"
         done
-        diz "$1: $p abriu em$t ms"
+        diz "$1: ${p%%/*} abriu em$t ms"
     done
     $AM start -a android.intent.action.MAIN -c android.intent.category.HOME > /dev/null 2>&1
 }
