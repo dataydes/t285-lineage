@@ -1,0 +1,42 @@
+#!/sbin/sh
+# GPS for "lineage-16.0-v3 wifi-teste7" (SM-T285). Install once to turn it on, install again to undo.
+# Only adds two files to /system. Changes nothing that is already there.
+OUT=/proc/self/fd/$2; ZIP=$3
+say() { echo "ui_print $1" > $OUT; echo "ui_print" > $OUT; }
+SYS=/dev/block/platform/sdio_emmc/by-name/SYSTEM
+S=${S:-/system}; T=${T:-/tmp/t285-gps}
+BIN=$S/vendor/bin/hw/android.hardware.gnss@1.0-service; RC=$S/etc/init/t285-gps.rc
+fim() { sync; umount /system 2>/dev/null; rm -rf $T; }
+die() { say "ERRO: $1"; fim; exit 1; }
+
+say "dataydes: GPS no Android 9 (TESTE 2)"
+[ -f $S/build.prop ] || mount /system 2>/dev/null || mount -t ext4 $SYS /system 2>/dev/null
+[ -f $S/build.prop ] || die "nao consegui montar /system"
+mount -o rw,remount /system 2>/dev/null
+
+if [ -f $RC ]; then
+    rm -f $RC $BIN
+    [ -e $RC ] || [ -e $BIN ] && die "nao consegui apagar os arquivos do GPS"
+    fim
+    say "Pronto: GPS DESLIGADO, como no teste 7."
+    say "Reinicie o tablet."
+    exit 0
+fi
+grep -q "gtexslte-wifi-teste7$" $S/build.prop || die "este tablet nao esta com o teste 7"
+rm -rf $T; mkdir -p $T
+unzip -o "$ZIP" 'system/*' -d $T >/dev/null 2>&1
+N=$T/system
+( cd $N && md5sum -c lista.md5 >/dev/null 2>&1 ) || die "o ZIP esta incompleto; copie de novo"
+# the .rc goes last: without it Android ignores the program
+if cat $N/t285-gps > $BIN && cmp -s $N/t285-gps $BIN && chown 0:2000 $BIN && chmod 0755 $BIN &&
+   cat $N/t285-gps.rc > $RC && cmp -s $N/t285-gps.rc $RC && chown 0:0 $RC && chmod 0644 $RC; then
+    chcon u:object_r:hal_gnss_default_exec:s0 $BIN 2>/dev/null
+    chcon u:object_r:system_file:s0 $RC 2>/dev/null
+else
+    rm -f $RC $BIN
+    die "a gravacao em /system falhou e foi desfeita"
+fi
+fim
+say "Pronto: GPS LIGADO."
+say "Para desfazer, instale este mesmo ZIP de novo."
+exit 0
