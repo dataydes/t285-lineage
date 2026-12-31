@@ -1,6 +1,14 @@
 > ⚠ Este é um fork de estudo do projeto [Simi4/t285-lineage](https://github.com/Simi4/t285-lineage), desenvolvido com ajuda de inteligência artificial (Claude). Use por sua conta e risco.
 
 
+## A proposta
+
+Reduzir a obsolescência dos aparelhos eletrônicos. Muito equipamento ainda funciona, mas é deixado de lado porque o fabricante parou de atualizar o sistema. Este projeto tenta dar mais tempo de uso a um tablet de 2016.
+
+Todos podem ajudar, mesmo sem experiência com firmware: a inteligência artificial ajuda a entender o código, encontrar defeitos e modernizar o sistema. Testar no seu aparelho, relatar o que falhou e melhorar a documentação também contam.
+
+*Our goal is to reduce electronics obsolescence. Anyone can help improve and modernize older devices, using AI as a helper.*
+
 ## O que este fork acrescenta (até o teste 7)
 
 Correções para o Android 9 (`lineage-16.0-v3`), testadas em um único **SM-T285M**. O kernel continua sendo o original do autor.
