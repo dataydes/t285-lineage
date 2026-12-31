@@ -7,7 +7,7 @@ D=$1; N=${2:-60}; P=/sys/class/sec/gps/GPS_PWR_EN/value; R=/sys/class/sec/gps/GP
 estado() { echo "== $1: energia=$(cat $P) reset=$(cat $R)"; grep -iE 'ttyS3|serial_sprd|uart' /proc/interrupts; cat /proc/tty/driver/* 2>/dev/null | grep '^3:'; }
 limpa() { grep -vE '\$G[A-Z]{4}|[Ll]at|[Ll]on[^g]|LLA' | sed -E 's/-?[0-9]+\.[0-9]{4,}/<n>/g; s/[0-9]{10,}/<n>/g'; }
 estado antes
-timeout $((N + 40)) "$D/t285-gps" --teste $N > "$D/saida.txt" 2>&1 &
+timeout $((N + 70)) "$D/t285-gps" --teste $N > "$D/saida.txt" 2>&1 &
 W=$!
 sleep 10; echo "== threads aos 10 s"
 for p in $(pidof t285-gps); do for t in /proc/$p/task/*; do echo "$(cat $t/comm) $(cat $t/wchan 2>/dev/null)"; done; ls -l /proc/$p/fd | grep -E 'ttyS|gpio'; done
@@ -15,8 +15,10 @@ estado "aos 10 s"
 wait $W; echo "== codigo de saida $?"
 cat "$D/saida.txt" | limpa
 estado "logo depois"
-[ "$(cat $P)" = 0 ] || { echo 0 > $P; echo "o driver deixou o chip ligado; desliguei"; }
+# GPS_PWR_EN only wakes the chip up, so the serial counters are what shows whether it is quiet
+sleep 5; estado "5 s depois"
 echo "== registros"; logcat -d -v time -s GNSS t285-gps DEBUG libc | limpa | tail -150
 echo "== kernel"; dmesg | grep -iE 'gps|gnss|s5n6420|ttyS3|serial_sprd' | tail -30
+chown system:system /data/system/gps/NVM* 2>/dev/null # the service runs as system
 echo "== pasta do driver"; ls -l /data/system/gps
 estado fim

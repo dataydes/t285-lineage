@@ -1,6 +1,7 @@
 #!/sbin/sh
 # GPS for "lineage-16.0-v3 wifi-teste7" (SM-T285). Install once to turn it on, install again to undo.
-# Only adds two files to /system. Changes nothing that is already there.
+# Only adds two files to /system. Changes nothing that is already there, except the owner of the
+# GPS driver's own files in /data/system/gps.
 OUT=/proc/self/fd/$2; ZIP=$3
 say() { echo "ui_print $1" > $OUT; echo "ui_print" > $OUT; }
 SYS=/dev/block/platform/sdio_emmc/by-name/SYSTEM
@@ -36,6 +37,8 @@ else
     rm -f $RC $BIN
     die "a gravacao em /system falhou e foi desfeita"
 fi
+# files left by the test that ran as root; the service runs as system
+[ -d /data/system/gps ] && chown 1000:1000 /data/system/gps/* 2>/dev/null
 fim
 say "Pronto: GPS LIGADO."
 say "Para desfazer, instale este mesmo ZIP de novo."

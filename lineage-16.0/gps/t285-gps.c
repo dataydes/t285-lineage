@@ -24,6 +24,10 @@
 #define O_CREAT 0100
 
 int gettid(void);
+unsigned getuid(void);
+int setuid(unsigned);
+int setgid(unsigned);
+int setgroups(int, const unsigned *);
 int strcmp(const char *, const char *);
 int strncmp(const char *, const char *, size_t);
 size_t strlen(const char *);
@@ -226,8 +230,9 @@ static void *give_up(void *unused) {
   (void)unused;
   usleep(GIVE_UP_S * 1000000u);
   if (state != WAITING) return 0;
-  LOGE("no answer from the chip in %d s: switching it off", GIVE_UP_S);
-  fd = open("/sys/class/sec/gps/GPS_PWR_EN/value", O_WRONLY);
+  LOGE("no answer from the chip in %d s: holding it in reset", GIVE_UP_S);
+  /* GPS_PWR_EN is not a power switch: a pulse on it wakes the chip up. Reset is active low. */
+  fd = open("/sys/class/sec/gps/GPS_RESET/value", O_WRONLY);
   if (fd >= 0) { write(fd, "0", 1); close(fd); }
   _exit(1);
 }
@@ -248,6 +253,8 @@ static int gps_start(void) { return call((struct op){.what = START}); }
 static int gps_stop(void) { return call((struct op){.what = STOP}); }
 static void gps_cleanup(void) { call((struct op){.what = STOP}); }
 static int gps_mode(uint32_t mode, uint32_t recurrence, uint32_t interval, uint32_t accuracy, uint32_t time) {
+  /* Always standalone, the mode tested on the tablet: assisted GPS (SUPL) needs mobile data. */
+  mode = 0;
   return call((struct op){.what = MODE, .a = {mode, recurrence, interval, accuracy, time}});
 }
 
@@ -341,6 +348,14 @@ static int teste(int seconds) {
   r = g->start(); printf("%3d s: start = %d\n", secs(), r);
   while (!r && secs() < seconds) usleep(200000);
   r |= g->stop(); printf("%3d s: stop = %d\n", secs(), r);
+  /* what Android does when location is turned off and on again */
+  usleep(5000000);
+  g->cleanup();
+  r |= g->init(&cb);
+  g->set_position_mode(0, 0, 1000, 0, 0);
+  r |= g->start(); printf("%3d s: segundo start = %d\n", secs(), r);
+  usleep(20000000);
+  r |= g->stop(); printf("%3d s: segundo stop = %d\n", secs(), r);
   usleep(3000000);
   g->cleanup();
   printf("fim: nmea=%d listas_de_satelites=%d posicoes=%d", n_nmea, n_sv, n_fix);
@@ -364,6 +379,10 @@ int main(int argc, char **argv) {
   void *service = 0;
   android_set_application_target_sdk_version(22);
   if (argc == 3 && !strcmp(argv[1], "--teste")) exit(teste(atoi(argv[2])));
+  if (!getuid()) { /* started by hand as root: same user and groups as in the .rc */
+    static const unsigned groups[] = {1000, 3003, 3010}; /* system, inet, wakelock */
+    if (setgroups(3, groups) || setgid(1000) || setuid(1000)) return 1;
+  }
   rpc_configure(1, 1);
   gnss_get(&service, &name, 1);
   if (!service) { LOGE("the driver is not available"); return 1; }

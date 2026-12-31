@@ -1,6 +1,7 @@
 # GPS no Android 9 (em andamento)
 
-Feito com ajuda de IA. **Posição ainda não confirmada em um tablet.**
+Feito com ajuda de IA. **No tablet, o chip respondeu e recebeu
+sinal de 3 satélites dentro de casa. Posição ainda não confirmada.**
 
 O GPS do SM-T285 é um chip próprio, o Samsung S5N6420, ligado em `/dev/ttyS3`. Ele não depende do modem.
 O kernel do teste 7 já o alimenta. O que faltava era o programa: a biblioteca da Samsung
@@ -17,7 +18,7 @@ achamos documentação pública de como carregar o firmware dele. O serviço res
 | `gnss_cfg.xml`, `HARRIER_ASIC_PATCH.bin` e `ca.pem` procurados em `/system/etc` | aponta para `/system/vendor/etc` |
 | lista de satélites com 24 bytes por item, e não 20 | converte, com GLONASS, Galileo, BeiDou e QZSS |
 | `init` não volta enquanto o chip não responde, e travaria o Android | uma thread separada; o Android espera no máximo 3 s |
-| chip mudo faria a biblioteca tentar para sempre | desliga o chip e sai depois de 120 s |
+| chip mudo faria a biblioteca tentar para sempre | segura o chip em reset e sai depois de 120 s |
 
 Se o serviço não estiver no ar quando o Android inicia, o tablet só fica sem GPS, como no teste 7.
 
