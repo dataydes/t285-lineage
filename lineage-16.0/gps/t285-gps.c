@@ -1,8 +1,12 @@
 /* GPS service for the SM-T285 (Samsung S5N6420 chip on /dev/ttyS3) on Android 9.
  *
- * Android 9 talks to GPS through the HIDL interface android.hardware.gnss@1.0. This program offers
- * that interface in its own process, so a crash here cannot take system_server down. The protocol of
- * the chip is not public, so the Samsung library (gps.default.so, Android 5.1) still talks to it.
+ * Android 9 talks to GPS through the HIDL interface android.hardware.gnss@1.0. The protocol of the
+ * chip is not public, so the Samsung library (gps.default.so, Android 5.1) still talks to it.
+ * This program runs as two processes:
+ *   - the service, always there, which offers the interface to Android and never blocks;
+ *   - the driver, a child that loads the Samsung library. It exists only while the GPS is in use and
+ *     for LINGER_S after that, because the library keeps spending CPU once it has been started. If it
+ *     crashes, only the child is lost and the service starts another one.
  * What this file adds around that library:
  *   - androidGetTid, removed from Android 9 and still imported by the library;
  *   - loading the ICU of Android 9 before the old one the library brings;
@@ -13,6 +17,7 @@
  * executable first.
  *
  *   android.hardware.gnss@1.0-service              the service, started by init
+ *   android.hardware.gnss@1.0-service --driver     the child; its socket is standard input
  *   android.hardware.gnss@1.0-service --teste 60   runs the driver for 60 s without Android and prints
  *                                                  what it does, never the position
  */
@@ -20,7 +25,9 @@
 
 #define LOG_TAG "t285-gps"
 #define EXPORT __attribute__((visibility("default")))
+#ifndef DRIVER
 #define DRIVER "/system/vendor/lib/hw/gps.default.so"
+#endif
 #define O_CREAT 0100
 
 int gettid(void);
@@ -34,13 +41,23 @@ size_t strlen(const char *);
 int printf(const char *, ...) __attribute__((format(printf, 1, 2)));
 void exit(int) __attribute__((noreturn));
 void _exit(int) __attribute__((noreturn));
+int fork(void);
+int execv(const char *, char *const[]);
+int dup2(int, int);
+int kill(int, int);
+int waitpid(int, int *, int);
+int prctl(int, ...);
+ssize_t send(int, const void *, size_t, int);
+ssize_t recv(int, void *, size_t, int);
+#define SOCK_SEQPACKET 5
+#define SOCK_CLOEXEC 02000000
+#define MSG_NOSIGNAL 0x4000
+#define SIGKILL 9
+#define PR_SET_PDEATHSIG 1
 int setvbuf(void *, char *, int, size_t);
 extern void *stdout;
 void android_set_application_target_sdk_version(uint32_t);
 int pthread_detach(pthread_t);
-typedef struct { int32_t priv[1]; } pthread_cond_t; /* zero is a valid initial value */
-int pthread_cond_wait(pthread_cond_t *, pthread_mutex_t *);
-int pthread_cond_signal(pthread_cond_t *);
 
 /* ---- hardware/gps.h, only what is used ---- */
 typedef struct { uint32_t size; int num_svs;
@@ -122,16 +139,56 @@ EXPORT int open(const char *p, int flags, ...) {
   return real_open(moved(p), flags, mode);
 }
 
-/* ---- satellite list ---- */
-static const callbacks *android_cb;
-static void sv_status(void *p) {
-  static gnss_status out; /* the library reports from a single thread */
+/* ---- messages between the two processes ---- */
+enum { MODE, START, STOP,                                                        /* to the driver */
+       READY, STOPPED, LOCATION, STATUS, SATELLITES, NMEA, LOCK, UNLOCK, TIME }; /* to the service */
+typedef struct {
+  uint32_t type; int32_t n;
+  union { uint32_t mode[5]; location loc; uint32_t status[2]; gnss_status sv;
+          struct { int64_t time; char text[256]; } nmea; } u;
+} message;
+#define HEAD __builtin_offsetof(message, u)
+static int send_message(int fd, const message *m, size_t payload) {
+  return send(fd, m, HEAD + payload, MSG_NOSIGNAL) == (ssize_t)(HEAD + payload) ? 0 : -1;
+}
+static int send_plain(int fd, uint32_t type, int32_t n) {
+  message m;
+  m.type = type;
+  m.n = n;
+  return send_message(fd, &m, 0);
+}
+static int64_t now(void) {
+  struct timespec t;
+  clock_gettime(CLOCK_MONOTONIC, &t);
+  return t.tv_sec * 1000LL + t.tv_nsec / 1000000;
+}
+
+/* ==== the driver process ==== */
+#define TO_SERVICE 0
+static void d_location(location *l) {
+  message m = {.type = LOCATION, .u.loc = *l};
+  send_message(TO_SERVICE, &m, sizeof m.u.loc);
+}
+static void d_status(void *s) {
+  message m = {.type = STATUS};
+  memcpy(m.u.status, s, 8);
+  send_message(TO_SERVICE, &m, 8);
+}
+static void d_nmea(int64_t time, const char *text, int n) {
+  message m;
+  if (n < 0 || n > (int)sizeof m.u.nmea.text) return;
+  m.type = NMEA;
+  m.n = n;
+  m.u.nmea.time = time;
+  memcpy(m.u.nmea.text, text, (size_t)n);
+  send_message(TO_SERVICE, &m, 8 + (size_t)n);
+}
+static void d_satellites(void *p) {
   const sam_status *in = p;
+  message m;
   int n = 0;
-  if (!in || !android_cb->gnss_sv_status_cb) return;
   for (int i = 0; i < in->num_svs && i < 32; i++) {
     const struct sam_sv *s = &in->sv[i];
-    gnss_sv *o = &out.sv[n];
     int id = s->prn, type;
     uint8_t flags = 0;
     if (id >= 1 && id <= 32) {
@@ -146,183 +203,217 @@ static void sv_status(void *p) {
     else if (id >= 201 && id <= 238) { type = 5; id -= 200; }  /* BeiDou */
     else continue;
     if (s->used) flags |= 4;
-    *o = (gnss_sv){sizeof *o, (int16_t)id, (uint8_t)type, s->snr, s->elevation, s->azimuth, flags};
-    n++;
+    m.u.sv.sv[n++] = (gnss_sv){sizeof(gnss_sv), (int16_t)id, (uint8_t)type, s->snr, s->elevation, s->azimuth, flags};
   }
-  out.size = sizeof out;
-  out.num_svs = n;
-  android_cb->gnss_sv_status_cb(&out);
+  m.type = SATELLITES;
+  m.u.sv.size = sizeof m.u.sv;
+  m.u.sv.num_svs = n;
+  send_message(TO_SERVICE, &m, 8 + (size_t)n * sizeof(gnss_sv));
 }
-
-/* ---- the module the Android HAL opens, around the Samsung one ---- */
-static const gps_interface *samsung;
-static gps_interface wrapped;
-
-/* The library waits for the chip inside init, start and stop, and Android calls them from
- * system_server. A silent chip must not hold system_server, so one thread makes the calls, in order,
- * and Android waits WAIT_MS at most. An answer that comes later only goes to the log. */
-#define WAIT_MS 3000
-enum { INIT, MODE, START, STOP };
-static const char *const op_names[] = {"init", "set_position_mode", "start", "stop"};
-static struct op { int what, result; uint32_t a[5]; } ops[16];
-static unsigned posted, finished;
-static pthread_mutex_t ops_lock;
-static pthread_cond_t ops_new;
-static callbacks legacy;
-static volatile enum { NEW, WAITING, READY, FAILED } state;
-
-static int run(const struct op *o) {
-  static int running;
-  int r = -1;
-  if (o->what == INIT) r = samsung->init(&legacy), state = r ? FAILED : READY;
-  if (state != READY) return r;
-  switch (o->what) {
-    case MODE: return samsung->set_position_mode(o->a[0], o->a[1], o->a[2], o->a[3], o->a[4]);
-    case START: r = running ? 0 : samsung->start(); running = !r; break;
-    case STOP: r = running ? samsung->stop() : 0; running = 0; break;
-  }
-  return r;
-}
-static void *worker(void *unused) {
-  (void)unused;
-  for (;;) {
-    struct op o;
-    pthread_mutex_lock(&ops_lock);
-    while (finished == posted) pthread_cond_wait(&ops_new, &ops_lock);
-    o = ops[finished % 16];
-    pthread_mutex_unlock(&ops_lock);
-    o.result = run(&o);
-    LOGI("%s: %d", op_names[o.what], o.result);
-    pthread_mutex_lock(&ops_lock);
-    ops[finished % 16].result = o.result;
-    finished++;
-    pthread_mutex_unlock(&ops_lock);
-  }
+static void d_capabilities(uint32_t c) { (void)c; }
+static void d_lock(void) { send_plain(TO_SERVICE, LOCK, 0); }
+static void d_unlock(void) { send_plain(TO_SERVICE, UNLOCK, 0); }
+static void d_time(void) { send_plain(TO_SERVICE, TIME, 0); }
+struct job { void (*f)(void *); void *arg; };
+static void *job_run(void *p) {
+  struct job j = *(struct job *)p;
+  free(p);
+  j.f(j.arg);
   return 0;
 }
-static struct op mode_op = {.what = MODE, .a = {0, 0, 1000, 0, 0}};
-/* returns the number of the call, or -1 */
-static int post(struct op o) {
-  static int started;
-  int mine = -1;
-  pthread_mutex_lock(&ops_lock);
-  if (!started) {
-    pthread_t t;
-    started = !pthread_create(&t, 0, worker, 0);
-    if (started) pthread_detach(t);
-  }
-  if (started && posted - finished < 15) {
-    mine = (int)(posted & 0x7fffffff);
-    ops[posted % 16] = o;
-    posted++;
-    pthread_cond_signal(&ops_new);
-  }
-  pthread_mutex_unlock(&ops_lock);
-  if (mine < 0) LOGE("%s dropped: the driver is stuck", op_names[o.what]);
-  return mine;
-}
-static int call(struct op o) {
-  int r = -1, mine = post(o);
-  if (mine < 0) return -1;
-  for (int i = 0; i < WAIT_MS / 10; i++) {
-    int done;
-    pthread_mutex_lock(&ops_lock);
-    done = (int)(finished - (unsigned)mine) > 0;
-    if (done) r = ops[(unsigned)mine % 16].result;
-    pthread_mutex_unlock(&ops_lock);
-    if (done) return r;
-    usleep(10000);
-  }
-  LOGW("%s is still waiting for the chip", op_names[o.what]);
-  return 0;
-}
-/* Without an answer from the chip the library repeats its first question for ever. Give up instead. */
-#define GIVE_UP_S 120
-static void *give_up(void *unused) {
-  int fd;
-  (void)unused;
-  usleep(GIVE_UP_S * 1000000u);
-  if (state != WAITING) return 0;
-  LOGE("no answer from the chip in %d s: holding it in reset", GIVE_UP_S);
-  /* GPS_PWR_EN is not a power switch: a pulse on it wakes the chip up. Reset is active low. */
-  fd = open("/sys/class/sec/gps/GPS_RESET/value", O_WRONLY);
-  if (fd >= 0) { write(fd, "0", 1); close(fd); }
-  _exit(1);
-}
-/* This thread asks for a mobile data connection and the cell towers every 3 seconds, for ever, even
- * with the GPS off. It only serves assisted GPS over the modem. */
 static void nothing(void *unused) { (void)unused; }
-static pthread_t create_thread(const char *name, void (*start)(void *), void *arg) {
-  if (!strcmp(name, "SCSCGnssCellInfoHandler")) start = nothing;
-  return android_cb->create_thread_cb(name, start, arg);
+static pthread_t d_thread(const char *name, void (*f)(void *), void *arg) {
+  struct job *j = malloc(sizeof *j);
+  pthread_t id;
+  if (!j) return 0;
+  /* This one asks for a mobile data connection and the cell towers every 3 seconds, for ever, even
+   * with the GPS off. It only serves assisted GPS over the modem. */
+  *j = (struct job){strcmp(name, "SCSCGnssCellInfoHandler") ? f : nothing, arg};
+  return pthread_create(&id, 0, job_run, j) ? 0 : id;
 }
-static void capabilities(uint32_t c) { (void)c; }
-#define CAN_SCHEDULE 1 /* fixes at an interval. The library also announces assisted GPS, which is left out */
-
-/* Android calls init at boot and again after every cleanup, for example when location is turned off
- * and on. The library itself is only started with the first real use, so that a tablet that does not
- * use the GPS spends nothing on it. The callbacks never change. */
-static int gps_init(callbacks *cb) {
-  android_cb = cb;
-  cb->capabilities_cb(CAN_SCHEDULE);
-  return 0;
-}
-static int gps_start(void) {
-  pthread_t t;
-  if (!android_cb) return -1;
-  if (state == NEW || state == FAILED) {
-    memcpy(&legacy, android_cb, SAMSUNG_CALLBACKS);
-    legacy.size = SAMSUNG_CALLBACKS;
-    legacy.sv_status_cb = sv_status;
-    legacy.create_thread_cb = create_thread;
-    legacy.capabilities_cb = capabilities;
-    state = WAITING;
-    if (!pthread_create(&t, 0, give_up, 0)) pthread_detach(t);
-    post((struct op){.what = INIT});
-    post(mode_op);
-  }
-  return call((struct op){.what = START});
-}
-static int gps_stop(void) { return state == NEW ? 0 : call((struct op){.what = STOP}); }
-static void gps_cleanup(void) { gps_stop(); }
-static int gps_mode(uint32_t mode, uint32_t recurrence, uint32_t interval, uint32_t accuracy, uint32_t time) {
-  /* Always standalone, the mode tested on the tablet: assisted GPS (SUPL) needs mobile data. */
-  mode = 0;
-  mode_op = (struct op){.what = MODE, .a = {mode, recurrence, interval, accuracy, time}};
-  return state == NEW ? 0 : call(mode_op);
-}
-
-/* assisted GPS, geofences and the rest expect a library that is already running */
-static const void *no_extension(const char *name) { (void)name; return 0; }
-
-static gps_device *samsung_dev;
-static const gps_interface *get_interface(void *dev) {
-  (void)dev;
-  samsung = samsung_dev->get(samsung_dev);
-  if (!samsung || samsung->size != sizeof *samsung) { LOGE("unexpected driver interface"); return 0; }
-  wrapped = *samsung; /* time and position hints do nothing in it */
-  wrapped.init = gps_init;
-  wrapped.start = gps_start;
-  wrapped.stop = gps_stop;
-  wrapped.cleanup = gps_cleanup;
-  wrapped.set_position_mode = gps_mode;
-  wrapped.get_extension = no_extension;
-  return &wrapped;
-}
-static module mod;
-static int open_device(const void *m, const char *id, void **out) {
-  static gps_device dev;
+static const gps_interface *open_samsung(void) {
+  gps_device *dev = 0;
+  const gps_interface *g;
   const module *s;
   void *h;
-  (void)m;
   /* The ICU of Android 5.1 that comes with the driver calls itself libicuuc.so too. The ICU of
    * Android 9 has to be loaded first, or it would be linked to the old one and fail. */
   if (!dlopen("libicui18n.so", RTLD_NOW)) LOGW("%s", dlerror());
   h = dlopen(DRIVER, RTLD_NOW);
-  if (!h) { LOGE("%s", dlerror()); return -22; }
+  if (!h) { LOGE("%s", dlerror()); return 0; }
   s = dlsym(h, "HMI");
-  if (!s || s->m->open(s, id, (void **)&samsung_dev) || !samsung_dev) { LOGE("driver did not open"); return -22; }
-  dev = (gps_device){.tag = 0x48574454, .module = &mod, .get = get_interface};
+  if (!s || s->m->open(s, "gps", (void **)&dev) || !dev || !(g = dev->get(dev)) || g->size != sizeof *g) {
+    LOGE("unexpected driver");
+    return 0;
+  }
+  return g;
+}
+static int driver(void) {
+  static callbacks cb = {SAMSUNG_CALLBACKS, d_location, d_status, d_satellites, d_nmea, d_capabilities,
+                         d_lock, d_unlock, d_thread, d_time, 0, 0};
+  const gps_interface *g;
+  message m;
+  int r;
+  prctl(PR_SET_PDEATHSIG, SIGKILL);
+  if (!(g = open_samsung())) return 1;
+  r = g->init(&cb);
+  LOGI("init: %d", r);
+  if (r || send_plain(TO_SERVICE, READY, 0)) return 1;
+  while (recv(TO_SERVICE, &m, sizeof m, 0) > 0) {
+    if (m.type == MODE) g->set_position_mode(m.u.mode[0], m.u.mode[1], m.u.mode[2], m.u.mode[3], m.u.mode[4]);
+    if (m.type == START) { r = g->start(); LOGI("start: %d", r); if (r) return 1; }
+    if (m.type == STOP) { r = g->stop(); LOGI("stop: %d", r); send_plain(TO_SERVICE, STOPPED, r); }
+  }
+  return 0;
+}
+
+/* ==== the service process ==== */
+#ifndef LINGER_S
+#define LINGER_S 30   /* the library takes 2 to 10 s to start, so keep it for a while between uses */
+#endif
+#ifndef READY_S
+#define READY_S 120   /* without an answer from the chip the library would repeat its question for ever */
+#endif
+#define MAX_FAILURES 5
+static const callbacks *android_cb;
+static pthread_mutex_t lock;
+static int wanted, mode_changed, wake[2] = {-1, -1};
+static uint32_t mode[5] = {0, 0, 1000, 0, 0};
+
+static void chip_reset(const char *value) { /* active low. GPS_PWR_EN only wakes the chip up */
+  int fd = open("/sys/class/sec/gps/GPS_RESET/value", O_WRONLY | O_CLOEXEC);
+  if (fd < 0) return;
+  write(fd, value, 1);
+  close(fd);
+}
+static int spawn(int *sock) {
+  static char *const args[] = {(char *)"t285-gps", (char *)"--driver", 0};
+  int s[2], pid;
+  if (socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, s)) return -1;
+  chip_reset("1");
+  pid = fork();
+  if (!pid) { dup2(s[1], 0); execv("/proc/self/exe", args); _exit(127); }
+  close(s[1]);
+  if (pid < 0) { close(s[0]); return -1; }
+  *sock = s[0];
+  return pid;
+}
+static void deliver(const message *m, int *locked) {
+  switch (m->type) {
+    case LOCATION: { location l = m->u.loc; android_cb->location_cb(&l); break; }
+    case STATUS: { uint32_t s[2] = {m->u.status[0], m->u.status[1]}; android_cb->status_cb(s); break; }
+    case SATELLITES: { static gnss_status s; s = m->u.sv; android_cb->gnss_sv_status_cb(&s); break; }
+    case NMEA: android_cb->nmea_cb(m->u.nmea.time, m->u.nmea.text, m->n); break;
+    case LOCK: if (!*locked) android_cb->acquire_wakelock_cb(); *locked = 1; break;
+    case UNLOCK: if (*locked) android_cb->release_wakelock_cb(); *locked = 0; break;
+    case TIME: android_cb->request_utc_time_cb(); break;
+  }
+}
+static void *manager(void *unused) {
+  int pid = 0, sock = -1, ready = 0, started = 0, stopped = 1, failures = 0, locked = 0;
+  int64_t born = 0, idle = 0, retry = 0;
+  (void)unused;
+  for (;;) {
+    int64_t t = now(), until = -1;
+    int want, changed, dead = 0;
+    message m;
+    pthread_mutex_lock(&lock);
+    want = wanted;
+    changed = mode_changed;
+    mode_changed = 0;
+    memcpy(m.u.mode, mode, sizeof mode);
+    pthread_mutex_unlock(&lock);
+    m.type = MODE;
+    m.n = 0;
+    if (!want) failures = 0;
+    if (want && !pid && failures < MAX_FAILURES) {
+      if (t < retry) until = retry;
+      else if ((pid = spawn(&sock)) > 0) { born = t; ready = started = 0; stopped = 1; }
+      else { pid = 0; failures++; until = retry = t + 2000; }
+    }
+    if (pid && want && (changed || !started)) send_message(sock, &m, sizeof m.u.mode);
+    if (pid && want && !started) { send_plain(sock, START, 0); started = 1; stopped = 0; }
+    if (pid && !want && started) { send_plain(sock, STOP, 0); started = 0; idle = t; }
+    if (pid && !ready) until = born + READY_S * 1000;
+    if (pid && !started && (until < 0 || until > idle + LINGER_S * 1000)) until = idle + LINGER_S * 1000;
+    if (pid && until >= 0 && t >= until) {
+      if (started) { LOGE("no answer from the chip in %d s", READY_S); failures = MAX_FAILURES; }
+      dead = 1;
+    }
+    if (!dead) {
+      struct pollfd p[2] = {{wake[0], POLLIN, 0}, {sock, POLLIN, 0}};
+      poll(p, pid ? 2 : 1, until < 0 ? -1 : until > t ? (int)(until - t) : 0);
+      if (p[0].revents) { char c[16]; read(wake[0], c, sizeof c); }
+      if (pid && p[1].revents) {
+        ssize_t n = recv(sock, &m, sizeof m, 0);
+        if (n < (ssize_t)HEAD) { LOGE("the driver process ended"); dead = 1; failures += started; }
+        else if (m.type == READY) ready = 1;
+        else if (m.type == STOPPED) stopped = !started;
+        else {
+          if (m.type == SATELLITES || m.type == LOCATION) failures = 0;
+          deliver(&m, &locked);
+        }
+      }
+    }
+    if (dead) {
+      kill(pid, SIGKILL);
+      waitpid(pid, 0, 0);
+      close(sock);
+      if (!stopped) chip_reset("0"); /* it did not say good night: hold the chip in reset */
+      LOGI("driver process closed%s", stopped ? "" : ", chip held in reset");
+      if (locked) android_cb->release_wakelock_cb();
+      pid = started = locked = 0;
+      sock = -1;
+      retry = now() + 2000;
+    }
+  }
+  return 0;
+}
+static void set_wanted(int w) {
+  pthread_mutex_lock(&lock);
+  wanted = w;
+  pthread_mutex_unlock(&lock);
+  write(wake[1], "", 1);
+}
+#define CAN_SCHEDULE 1 /* fixes at an interval. The library also announces assisted GPS, which is left out */
+/* Android calls init at boot and again after every cleanup, for example when location is turned off and on */
+static int s_init(callbacks *cb) {
+  pthread_t t;
+  android_cb = cb;
+  if (wake[0] < 0) {
+    if (pipe(wake) || fcntl(wake[1], F_SETFL, O_NONBLOCK) || pthread_create(&t, 0, manager, 0)) return -1;
+    fcntl(wake[0], 2 /* F_SETFD */, 1);
+    fcntl(wake[1], 2, 1);
+    pthread_detach(t);
+  }
+  cb->capabilities_cb(CAN_SCHEDULE);
+  return 0;
+}
+static int s_start(void) { if (wake[0] < 0) return -1; set_wanted(1); return 0; }
+static int s_stop(void) { if (wake[0] >= 0) set_wanted(0); return 0; }
+static void s_cleanup(void) { s_stop(); }
+static int s_mode(uint32_t kind, uint32_t recurrence, uint32_t interval, uint32_t accuracy, uint32_t time) {
+  (void)kind; /* always standalone, the mode tested on the tablet: assisted GPS needs mobile data */
+  pthread_mutex_lock(&lock);
+  mode[0] = 0; mode[1] = recurrence; mode[2] = interval; mode[3] = accuracy; mode[4] = time;
+  mode_changed = 1;
+  pthread_mutex_unlock(&lock);
+  if (wake[0] >= 0) write(wake[1], "", 1);
+  return 0;
+}
+/* The Samsung library ignores the time and position hints. Clearing its saved data is not offered. */
+static int s_time(int64_t a, int64_t b, int c) { (void)a; (void)b; (void)c; return 0; }
+__attribute__((pcs("aapcs"))) static int s_location(double a, double b, float c) { (void)a; (void)b; (void)c; return 0; }
+static void s_delete(uint16_t flags) { (void)flags; }
+static const void *s_extension(const char *name) { (void)name; return 0; }
+
+static const gps_interface service_interface = {sizeof(gps_interface), s_init, s_start, s_stop, s_cleanup,
+                                                s_time, s_location, s_delete, s_mode, s_extension};
+static const gps_interface *get_interface(void *dev) { (void)dev; return &service_interface; }
+static module mod;
+static int open_device(const void *m, const char *id, void **out) {
+  static gps_device dev = {.tag = 0x48574454, .module = &mod, .get = get_interface};
+  (void)m; (void)id;
   *out = &dev;
   return 0;
 }
@@ -339,7 +430,6 @@ EXPORT int hw_get_module(const char *id, const module **out) {
 /* ---- --teste ---- */
 static volatile int n_nmea, n_sv, n_fix, best_accuracy = 1 << 30;
 static int64_t t0;
-static int64_t now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000LL + t.tv_nsec / 1000000; }
 static int secs(void) { return (int)((now() - t0) / 1000); }
 static void t_location(location *l) {
   if (!(l->flags & 1)) return;
@@ -361,16 +451,8 @@ static void t_sv(gnss_status *s) {
     printf(" %s=%d%s", names[s->sv[i].constellation], (int)s->sv[i].cn0, s->sv[i].flags & 4 ? "*" : "");
   printf("\n");
 }
-struct th { void (*f)(void *); void *a; };
-static void *th_run(void *p) { struct th t = *(struct th *)p; free(p); t.f(t.a); return 0; }
-static pthread_t t_thread(const char *n, void (*f)(void *), void *a) {
-  struct th *t = malloc(sizeof *t); pthread_t id = 0;
-  t->f = f; t->a = a;
-  printf("%3d s: thread %s\n", secs(), n);
-  return pthread_create(&id, 0, th_run, t) ? 0 : id;
-}
 static int teste(int seconds) {
-  static callbacks cb = {sizeof cb, t_location, t_status, 0, t_nmea, t_caps, t_none, t_none, t_thread,
+  static callbacks cb = {sizeof cb, t_location, t_status, 0, t_nmea, t_caps, t_none, t_none, 0,
                          t_none, 0, t_sv};
   const module *m; gps_device *d; const gps_interface *g;
   int r;
@@ -386,15 +468,14 @@ static int teste(int seconds) {
   r = g->start(); printf("%3d s: start = %d\n", secs(), r);
   while (!r && secs() < seconds) usleep(200000);
   r |= g->stop(); printf("%3d s: stop = %d\n", secs(), r);
-  usleep(20000000); /* the script measures the idle cost here */
-  /* what Android does when location is turned off and on again */
-  g->cleanup();
+  usleep((LINGER_S + 10) * 1000000); /* the script measures the idle cost and the end of the driver here */
+  g->cleanup(); /* what Android does when location is turned off and on again */
   r |= g->init(&cb);
   g->set_position_mode(0, 0, 1000, 0, 0);
   r |= g->start(); printf("%3d s: segundo start = %d\n", secs(), r);
   usleep(20000000);
   r |= g->stop(); printf("%3d s: segundo stop = %d\n", secs(), r);
-  usleep(3000000);
+  usleep(4000000);
   g->cleanup();
   printf("fim: nmea=%d listas_de_satelites=%d posicoes=%d", n_nmea, n_sv, n_fix);
   if (n_fix) printf(" melhor_precisao=%dm", best_accuracy);
@@ -416,11 +497,12 @@ int main(int argc, char **argv) {
   static const string name = {{7 * 2, 'd', 'e', 'f', 'a', 'u', 'l', 't'}};
   void *service = 0;
   android_set_application_target_sdk_version(22);
-  if (argc == 3 && !strcmp(argv[1], "--teste")) exit(teste(atoi(argv[2])));
   if (!getuid()) { /* started by hand as root: same user and groups as in the .rc */
     static const unsigned groups[] = {1000, 3003, 3010}; /* system, inet, wakelock */
     if (setgroups(3, groups) || setgid(1000) || setuid(1000)) return 1;
   }
+  if (argc == 2 && !strcmp(argv[1], "--driver")) _exit(driver());
+  if (argc == 3 && !strcmp(argv[1], "--teste")) exit(teste(atoi(argv[2])));
   rpc_configure(1, 1);
   gnss_get(&service, &name, 1);
   if (!service) { LOGE("the driver is not available"); return 1; }

@@ -1,27 +1,22 @@
 #!/system/bin/sh
-# Runs the GPS driver without installing it.   sh t285-gps-teste1.sh <folder with t285-gps> <seconds>
+# Runs the GPS without installing it.   sh t285-gps-teste1.sh <folder with t285-gps> <seconds>
 # Writes only inside that folder and in /data/system/gps, the driver's own folder. Never shows the position.
-D=$1; N=${2:-60}; P=/sys/class/sec/gps/GPS_PWR_EN/value; R=/sys/class/sec/gps/GPS_RESET/value
-[ -x "$D/t285-gps" ] && [ -e $P ] || { echo "PAROU: falta o programa ou o chip"; exit 1; }
-[ -n "$(pidof t285-gps)" ] && { echo "PAROU: ja esta rodando"; exit 1; }
-estado() { echo "== $1: energia=$(cat $P) reset=$(cat $R)"; grep -iE 'ttyS3|serial_sprd|uart' /proc/interrupts; cat /proc/tty/driver/* 2>/dev/null | grep '^3:'; }
+D=$(realpath "$1"); N=${2:-60}; G=/sys/class/sec/gps
+[ -x "$D/t285-gps" ] && [ -e $G/GPS_RESET/value ] || { echo "PAROU: falta o programa ou o chip"; exit 1; }
+pids() { for p in /proc/[0-9]*; do [ "$(readlink $p/exe 2>/dev/null)" = "$D/t285-gps" ] && echo ${p#/proc/}; done; }
+[ -z "$(pids)" ] || { echo "PAROU: ja esta rodando"; exit 1; }
+estado() { echo "== $1: acordar=$(cat $G/GPS_PWR_EN/value) reset=$(cat $G/GPS_RESET/value) $(cat /proc/tty/driver/* 2>/dev/null | grep '^3:')"; }
 limpa() { grep -vE '\$G[A-Z]{4}|[Ll]at|[Ll]on[^g]|LLA' | sed -E 's/-?[0-9]+\.[0-9]{4,}/<n>/g; s/[0-9]{10,}/<n>/g'; }
-estado antes
-timeout $((N + 85)) "$D/t285-gps" --teste $N > "$D/saida.txt" 2>&1 &
+gasto() { for p in $(pids); do echo "$(tr '\0' ' ' < /proc/$p/cmdline) ticks: $(cut -d' ' -f14,15 /proc/$p/stat) threads: $(ls /proc/$p/task | wc -l)"; done; }
+chown system:system /data/system/gps/NVM* 2>/dev/null
+logcat -c; estado antes
+timeout $((N + 110)) "$D/t285-gps" --teste $N > "$D/saida.txt" 2>&1 &
 W=$!
-sleep 10; echo "== threads aos 10 s"
-for p in $(pidof t285-gps); do for t in /proc/$p/task/*; do echo "$(cat $t/comm) $(cat $t/wchan 2>/dev/null)"; done; ls -l /proc/$p/fd | grep -E 'ttyS|gpio'; done
-estado "aos 10 s"
-gasto() { for t in /proc/$1/task/*; do echo "${t##*/} $(cut -d' ' -f14,15 $t/stat) $(cat $t/wchan)"; done; }
 i=0; while ! grep -q 'stop =' $D/saida.txt && [ $i -lt $((N + 20)) ]; do sleep 1; i=$((i + 1)); done
-sleep 3; p=$(pidof t285-gps); echo "== parado: thread, ticks user e system"; gasto $p; sleep 12; echo "== 12 s depois"; gasto $p
+sleep 3; estado "3 s depois de parar"; gasto; sleep 12; echo "== 12 s depois"; gasto
+sleep 21; estado "36 s depois de parar, o driver ja deve ter saido"; gasto; sleep 3; gasto
 wait $W; echo "== codigo de saida $?"
 cat "$D/saida.txt" | limpa
-estado "logo depois"
-# GPS_PWR_EN only wakes the chip up, so the serial counters are what shows whether it is quiet
-sleep 5; estado "5 s depois"
-echo "== registros"; logcat -d -v time -s GNSS t285-gps DEBUG libc | limpa | tail -150
-echo "== kernel"; dmesg | grep -iE 'gps|gnss|s5n6420|ttyS3|serial_sprd' | tail -30
-chown system:system /data/system/gps/NVM* 2>/dev/null # the service runs as system
-echo "== pasta do driver"; ls -l /data/system/gps
 estado fim
+echo "== registros"; logcat -d -v time -s GNSS t285-gps DEBUG libc | limpa | tail -80
+echo "== pasta do driver"; ls -l /data/system/gps

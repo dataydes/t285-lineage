@@ -10,7 +10,7 @@ BIN=$S/vendor/bin/hw/android.hardware.gnss@1.0-service; RC=$S/etc/init/t285-gps.
 fim() { sync; umount /system 2>/dev/null; rm -rf $T; }
 die() { say "ERRO: $1"; fim; exit 1; }
 
-say "dataydes: GPS no Android 9 (TESTE 2)"
+say "dataydes: GPS no Android 9"
 [ -f $S/build.prop ] || mount /system 2>/dev/null || mount -t ext4 $SYS /system 2>/dev/null
 [ -f $S/build.prop ] || die "nao consegui montar /system"
 mount -o rw,remount /system 2>/dev/null
