@@ -1,6 +1,6 @@
 #!/sbin/sh
 # Turns the modem on for "lineage-16.0-v3 wifi-teste7" (SM-T285). Install once to turn it on,
-# install again to undo. Only touches /system. Never touches /efs, boot or the modem partitions.
+# install again to undo; over an older test, it updates. Only touches /system. Never touches /efs, boot or the modem partitions.
 OUT=/proc/self/fd/$2; ZIP=$3
 say() { echo "ui_print $1" > $OUT; echo "ui_print" > $OUT; }
 SYS=/dev/block/platform/sdio_emmc/by-name/SYSTEM
@@ -21,11 +21,16 @@ desfaz() {
     return $r
 }
 
-say "dataydes: modem no Android 9 (TESTE 3)"
+say "dataydes: modem no Android 9 (TESTE 4)"
 [ -f $S/build.prop ] || mount /system 2>/dev/null || mount -t ext4 $SYS /system 2>/dev/null
 [ -f $S/build.prop ] || die "nao consegui montar /system"
 mount -o rw,remount /system 2>/dev/null
+VERSAO=teste4
 
+if [ -f $B/completo ] && [ "$(cat $B/completo)" != $VERSAO ]; then
+    say "Atualizando o $(cat $B/completo)"
+    desfaz || die "nao consegui trocar a versao; instale o ZIP completo do teste 7"
+fi
 if [ -f $B/completo ]; then
     desfaz || die "nao consegui desfazer tudo; instale o ZIP completo do teste 7"
     fim
@@ -60,7 +65,7 @@ if [ $ok = 0 ]; then
     desfaz || die "a gravacao falhou; instale o ZIP completo do teste 7"
     die "a gravacao em /system falhou e foi desfeita"
 fi
-echo teste3 > $B/completo
+echo $VERSAO > $B/completo
 fim
 say "Pronto: MODEM LIGADO."
 say "Para desfazer, instale este mesmo ZIP de novo."
