@@ -1,0 +1,3 @@
+cd /root/w/rb/lr; . ./b.sh; L=$SYS/lib V=$SYS/vendor/lib
+clang --target=armv7a-linux-androideabi28 -mthumb -Os -fPIC -c crt.c -o o/crt.o
+clang++ --target=armv7a-linux-androideabi28 -nostdlib -shared -fuse-ld=lld -Wl,-soname,libril.so,-z,relro,-z,now,--hash-style=both,--gc-sections,--no-undefined,--build-id=none,-s -Wl,--exclude-libs,libgcc.a -o libril.so o/ril.o o/ril_event.o o/ril_service.o o/crt.o $EXTRA $L/{android.hardware.radio.deprecated@1.0,libc,libm,libdl,libc++,liblog,libutils,libcutils,libhardware_legacy,libhidlbase,libhidltransport,libhwbinder,android.hardware.radio@1.0}.so $V/librilutils.so $GCC/libgcc.a 2>&1 | grep -v '^>>>' | sort | uniq -c | sort -rn | head -30; ls -la libril.so
