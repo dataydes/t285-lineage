@@ -1,7 +1,9 @@
-# GPS no Android 9 (em andamento)
+# GPS no Android 9
 
-Feito com ajuda de IA. **No tablet, o chip respondeu e recebeu
-sinal de 3 satélites dentro de casa. Posição ainda não confirmada.**
+Feito com ajuda de IA. **Funciona no tablet (31/12/2026, um aparelho):** a céu aberto, primeira posição em menos de
+2 minutos, 8 satélites, precisão média de 7,5 m em 657 posições, sem internet. Não testado: partida a frio sem dados
+guardados e navegação em movimento. O contador de erros de quadro da `ttyS3` sobe em rajadas (centenas em milhões de
+bytes), sem falha visível de posição.
 
 O GPS do SM-T285 é um chip próprio, o Samsung S5N6420, ligado em `/dev/ttyS3`. Ele não depende do modem.
 O kernel do teste 7 já o alimenta. O que faltava era o programa: a biblioteca da Samsung
