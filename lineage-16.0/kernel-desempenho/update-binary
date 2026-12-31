@@ -12,12 +12,22 @@ say "dataydes: @TITULO@"
 [ -e $K ] || die "particao KERNEL nao encontrada, este tablet nao e o SM-T285"
 [ -f /system/build.prop ] || mount /system 2>/dev/null || mount -t ext4 $BY/SYSTEM /system 2>/dev/null
 [ -f /system/build.prop ] || die "nao consegui montar /system"
-grep -q "gtexslte-wifi-teste[34567]$" /system/build.prop || die "este tablet nao esta com o teste 3, 4, 5, 6 ou 7"
+grep -q "gtexslte" /system/build.prop || die "este sistema nao e o do SM-T285"
 umount /system 2>/dev/null
 
 unzip -p "$3" boot.img > $IMG || die "nao consegui extrair o boot.img"
 [ "$(wc -c < $IMG)" -eq @BYTES@ ] || die "boot.img incompleto, copie o ZIP de novo"
 [ "$(md5sum < $IMG | cut -c1-32)" = @MD5@ ] || die "boot.img corrompido, copie o ZIP de novo"
+
+# Only replace a kernel this package was made for: another boot image may carry its own ramdisk.
+CONHECIDOS="@CONHECIDOS@"
+if [ -n "$CONHECIDOS" ]; then
+    ok=0
+    for c in $CONHECIDOS; do
+        [ "$(dd if=$K bs=4096 count=${c%%:*} 2>/dev/null | md5sum | cut -c1-32)" = "${c##*:}" ] && ok=1
+    done
+    [ $ok = 1 ] || die "o kernel atual nao e um dos conhecidos. Nada foi alterado"
+fi
 
 for i in 1 2 3; do
     say "Gravando o kernel ($i)..."

@@ -2,7 +2,7 @@
 
 Made with AI help. **Not tested on a tablet yet.**
 
-Patches 0074 to 0077 in `../patches/kernel_samsung_gtexslte`:
+Patches 0074 to 0078 in `../patches/kernel_samsung_gtexslte`:
 
 | Patch | What it does |
 |---|---|
@@ -10,6 +10,7 @@ Patches 0074 to 0077 in `../patches/kernel_samsung_gtexslte`:
 | 0075 | Builds with `-O2` instead of `-Os`. |
 | 0076 | Drops `CONFIG_AUDITSYSCALL`, which puts every app's system calls on the slow path. SELinux denials are still logged. |
 | 0077 | A failed suspend no longer runs the wake-up hooks. They powered the panel on and sent a Wi-Fi command, whose wakelock aborted the next suspend. The hooks now follow the screen. |
+| 0078 | Leaves the panel power to `fb_blank()` alone. In v3, turning the screen back on right after turning it off could power the panel off again. Also drops `CONFIG_FB_EARLYSUSPEND`, which waited one second on every screen off for an answer that Android 9 never gives. |
 
 No overclock: CPU, GPU and DDR keep the limits of the original kernel.
 
@@ -26,8 +27,11 @@ Up to patch 0073 this setup, in the author's folder layout, gives an image of ex
 ## Packing
 
     python3 -I mkboot.py <boot.img of v3> <zImage> <sprdwl.ko> boot-novo.img
-    ./pack.sh boot-novo.img "kernel de desempenho v3" t285-kernel-desempenho-v3.zip
-    ./pack.sh <boot.img of v3> "volta ao kernel original (v3)" t285-kernel-original-v3.zip
+    ./pack.sh boot-novo.img "kernel de desempenho v4 (dorme com a tela apagada)" t285-kernel-desempenho-v4.zip \
+        <boot.img of teste 7> <boot.img of v3> boot-novo.img
+    ./pack.sh <boot.img of v3> "volta ao kernel original" t285-kernel-original-v4.zip
+
+The files after the title are the kernels the ZIP may replace; over any other one it stops without writing.
 
 `mkboot.py` keeps the header, device tree and ramdisk of v3 and swaps the kernel and `sprdwl.ko`. The ZIPs write only
 the KERNEL partition and read it back. TWRP lives in another partition, so the undo ZIP works even if the new kernel
