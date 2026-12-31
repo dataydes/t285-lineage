@@ -26,8 +26,10 @@ em que foram usados. `t285-modem-teste1.sh` e `t285-modem-teste2.sh` são os pri
   sistema de fábrica (é o mesmo arquivo); a de "warranty bit" leva sempre o valor 0.
 - **Teste 3, no tablet e sem chip:** a telefonia do Android conversa com o modem, lê a versão e o IMEI e
   enxerga uma rede móvel (só emergência, o normal sem chip). `/efs` ficou somente leitura para o `rild`.
-- **Teste 4, ainda não instalado:** repassa ao modem quando a tela apaga, para ele parar de mandar avisos
-  de sinal que acordam o tablet. O Android 9 trocou esse pedido por dois que o driver não conhece.
+- **Teste 4, no tablet:** igual ao 3 na prática. Ele tentava avisar o modem quando a tela apaga, mas a
+  `libril` do LineageOS já fazia isso (`sendDeviceState` em `ril_service.cpp`), então o código novo nunca
+  era chamado e foi retirado. O registro confirma que o aviso chega ao modem. O erro 6 em
+  `SET_UNSOLICITED_RESPONSE_FILTER` é esperado: o driver não tem um pedido equivalente.
 
 `instalador/` gera o ZIP do TWRP. Instalar o mesmo ZIP de novo desfaz; por cima de um teste mais antigo,
 atualiza. `t285-rild.c` inicia o `rild` com `/efs` somente leitura só para ele; se a proteção falhar, o

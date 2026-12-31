@@ -21,18 +21,6 @@ static_assert(sizeof(SamsungDial) == 0x10, "SamsungDial");
 static RIL_RequestFunc s_vendorOnRequest;
 
 static void quirkOnRequest(int request, void *data, size_t datalen, RIL_Token t) {
-    // Android 9 replaced SCREEN_STATE with these two. The filter drops its signal strength bit when
-    // the screen goes off on battery, which is when Android 5.1 reported the screen as off. The
-    // modem then stops sending signal and network updates that would wake the tablet.
-    if (request == RIL_REQUEST_SET_UNSOLICITED_RESPONSE_FILTER && data != NULL && datalen >= sizeof(int)) {
-        int on = *(int *) data & 1;
-        s_vendorOnRequest(RIL_REQUEST_SCREEN_STATE, &on, sizeof(on), t);
-        return;
-    }
-    if (request == RIL_REQUEST_SEND_DEVICE_STATE) {
-        RIL_onRequestComplete(t, RIL_E_SUCCESS, NULL, 0);
-        return;
-    }
     // The original libril.so knows requests up to this one.
     if (request > RIL_REQUEST_SET_RADIO_CAPABILITY) {
         RLOGD("%s is newer than this modem's driver", requestToString(request));
