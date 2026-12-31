@@ -1,5 +1,26 @@
 > ⚠ Este é um fork de estudo do projeto [Simi4/t285-lineage](https://github.com/Simi4/t285-lineage), desenvolvido com ajuda de inteligência artificial (Claude). Use por sua conta e risco.
 
+
+## O que este fork acrescenta (até o teste 7)
+
+Correções para o Android 9 (`lineage-16.0-v3`), testadas em um único **SM-T285M**. O kernel continua sendo o original do autor.
+
+| Área | O que mudou | Pasta |
+|---|---|---|
+| Wi-Fi | conecta, navega e deixa de cair; funciona em instalação limpa | [`wifi-teste1`](lineage-16.0/wifi-teste1) a [`wifi-teste4`](lineage-16.0/wifi-teste4) |
+| Navegador | as páginas abrem (antes paravam em 10%) | [`navegador-fix`](lineage-16.0/navegador-fix) |
+| Bluetooth | não reinicia mais sem parar | [`bluetooth-fix`](lineage-16.0/bluetooth-fix), [`hal-shims`](lineage-16.0/hal-shims) |
+| Câmera | grava vídeo com as câmeras traseira e frontal | [`completo-teste7`](lineage-16.0/completo-teste7) |
+| Velocidade | a memória RAM fica na velocidade máxima com a tela ligada | [`ram-rapida`](lineage-16.0/ram-rapida), [`velocidade`](lineage-16.0/velocidade) |
+| Sistema enxuto | desativa aplicativos dispensáveis em 1,5 GB, e dá para desfazer | [`enxuto`](lineage-16.0/enxuto) |
+| Loja | F-Droid incluído no pacote | [`completo-teste5`](lineage-16.0/completo-teste5) |
+
+**Ainda não funciona:** modem (SIM, 4G e ligações). A telefonia está desativada nestes testes. **Não testados:** GPS e fone de ouvido.
+
+O branch [`feat/android9-kernel-desempenho`](../../tree/feat/android9-kernel-desempenho) traz um kernel modificado que **nunca foi iniciado em um tablet**. Não o instale sem um backup do kernel atual.
+
+*In short: a study fork, made with AI help, that fixes Wi-Fi, browser, Bluetooth, video recording and RAM speed on the Android 9 port. The modem does not work yet.*
+
 # LineageOS 14.1 (Android 7.1.2) for the Galaxy Tab A 7.0 LTE 2016 — SM-T285 (`gtexslte`)
 
 An up-to-date, unofficial LineageOS 14.1 build for the **SM-T285** (the Spreadtrum SC9830 LTE
