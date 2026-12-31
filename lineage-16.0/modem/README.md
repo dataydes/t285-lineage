@@ -21,5 +21,9 @@ em que foram usados. `t285-modem-teste1.sh` é o primeiro teste: não grava em p
 
 - **Teste 1, no tablet:** a biblioteca carregou e o driver se registrou, mas parou antes de abrir
   `/dev/spipe_lte9`. A mesma parada apareceu no simulador (qemu), onde a causa foi achada.
-- **Teste 2, só no simulador por enquanto:** com a correção da trava, o driver termina de iniciar
-  (`Succeeded to init SEC RIL`), abre o canal e entende um aviso de "modem ligado" simulado.
+- **Teste 2, no tablet:** o driver terminou de iniciar, abriu o canal e o modem respondeu: avisou que
+  ligou, informou a versão e disse que não via chip. As mensagens que o driver manda ao iniciar são as do
+  sistema de fábrica (é o mesmo arquivo); a de "warranty bit" leva sempre o valor 0.
+- **Teste 3, ainda não instalado:** `teste3/` gera um ZIP pequeno para o TWRP que liga a telefonia do
+  Android sobre o teste 7. Instalar de novo desfaz. `t285-rild.c` inicia o `rild` com `/efs` somente
+  leitura só para ele; se a proteção falhar, o modem não inicia.

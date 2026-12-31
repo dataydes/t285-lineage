@@ -1,0 +1,68 @@
+#!/sbin/sh
+# Turns the modem on for "lineage-16.0-v3 wifi-teste7" (SM-T285). Install once to turn it on,
+# install again to undo. Only touches /system. Never touches /efs, boot or the modem partitions.
+OUT=/proc/self/fd/$2; ZIP=$3
+say() { echo "ui_print $1" > $OUT; echo "ui_print" > $OUT; }
+SYS=/dev/block/platform/sdio_emmc/by-name/SYSTEM
+S=${S:-/system}; T=/tmp/t285-modem; B=$S/etc/t285-modem
+RC=$S/etc/init/t285-rild.rc; BIN=$S/bin/t285-rild; LIB=$S/vendor/lib/libril.so
+MAN=$S/vendor/manifest.xml; XML=$S/etc/permissions/android.hardware.telephony.gsm.xml; PROP=$S/build.prop
+fim() { sync; umount /system 2>/dev/null; rm -rf $T; }
+die() { say "ERRO: $1"; fim; exit 1; }
+# overwrite in place, so that owner, mode and SELinux label stay the same
+copia() { cat "$1" > "$2" && cmp -s "$1" "$2"; }
+desfaz() {
+    r=0
+    rm -f $RC $BIN $XML
+    copia $B/libril.so $LIB || r=1
+    copia $B/manifest.xml $MAN || r=1
+    copia $B/build.prop $PROP || r=1
+    [ $r = 0 ] && rm -rf $B
+    return $r
+}
+
+say "dataydes: modem no Android 9 (TESTE 3)"
+[ -f $S/build.prop ] || mount /system 2>/dev/null || mount -t ext4 $SYS /system 2>/dev/null
+[ -f $S/build.prop ] || die "nao consegui montar /system"
+mount -o rw,remount /system 2>/dev/null
+
+if [ -f $B/completo ]; then
+    desfaz || die "nao consegui desfazer tudo; instale o ZIP completo do teste 7"
+    fim
+    say "Pronto: MODEM DESLIGADO, como no teste 7."
+    say "Reinicie o tablet."
+    exit 0
+fi
+grep -q "gtexslte-wifi-teste7$" $PROP || die "este tablet nao esta com o teste 7"
+
+rm -rf $T $B; mkdir -p $T $B
+unzip -o "$ZIP" 'system/*' -d $T >/dev/null 2>&1
+N=$T/system
+( cd $N && md5sum -c lista.md5 >/dev/null 2>&1 ) || { rm -rf $B; die "o ZIP esta incompleto; copie de novo"; }
+[ "$(md5sum < $LIB)" = "$(cat $N/libril-original.md5)" ] || { rm -rf $B; die "libril.so diferente da do teste 7"; }
+[ "$(md5sum < $MAN)" = "$(cat $N/manifest-original.md5)" ] || { rm -rf $B; die "manifest.xml diferente do do teste 7"; }
+for f in $LIB $MAN $PROP; do
+    cp $f $B/ && cmp -s $f $B/${f##*/} || { rm -rf $B; die "nao consegui guardar a copia de ${f##*/}"; }
+done
+chmod 0755 $B; chmod 0600 $B/build.prop; chmod 0644 $B/libril.so $B/manifest.xml
+
+grep -v -e '^ro\.radio\.noril=' -e '^# dataydes: Wi-Fi-only build' $B/build.prop > $T/build.prop
+ok=1
+copia $N/libril.so $LIB || ok=0
+copia $N/manifest.xml $MAN || ok=0
+copia $T/build.prop $PROP || ok=0
+copia $N/telephony.gsm.xml $XML && chown 0:0 $XML && chmod 0644 $XML || ok=0
+copia $N/t285-rild $BIN && chown 0:2000 $BIN && chmod 0755 $BIN || ok=0
+copia $N/t285-rild.rc $RC && chown 0:0 $RC && chmod 0644 $RC || ok=0
+for f in $XML $BIN $RC; do chcon u:object_r:system_file:s0 $f 2>/dev/null; done
+grep -q noril $PROP && ok=0
+if [ $ok = 0 ]; then
+    desfaz || die "a gravacao falhou; instale o ZIP completo do teste 7"
+    die "a gravacao em /system falhou e foi desfeita"
+fi
+echo teste3 > $B/completo
+fim
+say "Pronto: MODEM LIGADO."
+say "Para desfazer, instale este mesmo ZIP de novo."
+say "Reinicie e espere 3 minutos."
+exit 0

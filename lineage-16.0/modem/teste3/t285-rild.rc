@@ -1,0 +1,6 @@
+# Modem of the SM-T285 (test). See t285-rild.c for what the wrapper does.
+service vendor.ril-daemon /system/bin/t285-rild /system/vendor/bin/hw/rild -l /system/vendor/lib/libsec-ril.so
+    class main
+    user root
+    group radio cache inet misc audio log system readproc wakelock
+    seclabel u:r:su:s0
