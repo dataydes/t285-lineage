@@ -1,3 +1,5 @@
+> 🛑 **Kernel nunca testado em um tablet.** Este branch contém o kernel v3, que só passou por testes no computador. / *This kernel has never booted on a device.*
+
 > ⚠ Este é um fork de estudo do projeto [Simi4/t285-lineage](https://github.com/Simi4/t285-lineage), desenvolvido com ajuda de inteligência artificial (Claude). Use por sua conta e risco.
 
 
