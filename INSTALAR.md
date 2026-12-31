@@ -1,0 +1,92 @@
+# Instalar ou atualizar o Android 9 (teste 7) no Galaxy Tab A 7.0 LTE
+
+> 🛑 **Por sua conta e risco.** Instalar um sistema alternativo pode apagar seus dados, anular a garantia (Knox) e até inutilizar o tablet. Este é um projeto de estudo, feito com ajuda de IA, sem garantia nem suporte. Se você depende do tablet, não instale.
+
+Arquivo: `lineage-16.0-v3-gtexslte-wifi-teste7.zip` (439.465.445 bytes), na página de [Releases](../../releases).
+
+## Antes de decidir
+
+**Só para o SM-T285 (`gtexslte`).** Confira o modelo na etiqueta traseira. **O ZIP não verifica o modelo**, então não vai impedir você de instalá-lo no aparelho errado. Não use no SM-T280 (só Wi-Fi) nem no SM-T285YD.
+
+**O que foi testado:** um único tablet, um SM-T285M (América Latina, banda base `T285MUBU0ARA1`) com TWRP 3.0.2-1. O teste 7 entrou como atualização do teste 6. A instalação do zero foi feita com o teste 1, vindo de outra ROM com Android 7. Instalar o teste 7 do zero, ou vindo direto do sistema da Samsung, ainda não foi testado.
+
+| Funciona | Não funciona | Não testado |
+|---|---|---|
+| Wi-Fi, navegador, Bluetooth, som, fotos e vídeo com as duas câmeras, F-Droid | **Chip (SIM), 4G, ligações e SMS**; GPS | Fone de ouvido |
+
+**Segurança:** o sistema usa chaves públicas de teste, SELinux em modo permissivo e correções do Android de janeiro de 2022. Não use para banco, compras ou e-mail principal. Não há Google Play.
+
+## 1. Prepare
+
+1. Copie suas fotos e arquivos para outro lugar.
+2. Remova sua conta Google do tablet, se houver.
+3. Guarde no PC a firmware original da Samsung **do seu modelo e da sua região**. Ela é o caminho de volta. Um SM-T285M precisa da firmware de SM-T285M.
+4. Baixe o ZIP e confira se ele chegou inteiro. No PowerShell do Windows:
+
+   ```powershell
+   Get-FileHash .\lineage-16.0-v3-gtexslte-wifi-teste7.zip
+   ```
+
+   O resultado deve ser exatamente:
+
+   ```
+   11FC0D3E5458A9E6059A602E2E6E4FB6973FE058090BB591C0A3FDACDF1C6F64
+   ```
+
+5. Copie o ZIP para um microSD, sem descompactar, e deixe uns 8 GB livres para o backup.
+6. Carregue a bateria acima de 70%.
+
+## 2. Entre no TWRP
+
+Desligue o tablet e segure **Volume +, Home e Ligar** até aparecer **TWRP** ou **Team Win**.
+
+Se aparecer o recovery da Samsung, você ainda não tem o TWRP. Siga a parte "Optional: TWRP recovery" do [guia do autor original](FLASHING.md), que explica a instalação com o Odin. O arquivo do TWRP fica nas [releases dele](https://github.com/Simi4/t285-lineage/releases).
+
+## 3. Faça o backup (não pule)
+
+1. Toque em **Backup** e escolha o microSD em **Select Storage**.
+2. Marque **Boot**, **System** e **Data**.
+3. Marque também **EFS**, **Modem** e tudo que tiver **NV** no nome, se aparecer. Ali ficam o IMEI e a calibração do rádio, que são únicos do seu aparelho.
+4. Deslize e espere terminar sem erro em vermelho.
+5. Copie a pasta `TWRP` do cartão para o PC. Não publique nem compartilhe esse backup.
+
+## 4a. Atualizar (quem já usa os testes 1 a 6)
+
+**Não faça Wipe.** Seus aplicativos e configurações continuam.
+
+1. No TWRP, toque em **Install**, escolha o microSD e o ZIP, e deslize.
+2. A tela deve mostrar `dataydes: v3 corrigido + F-Droid (teste 7)`.
+3. Se terminar sem erro, toque em **Reboot System**. Se o TWRP oferecer instalar um aplicativo, recuse.
+
+## 4b. Instalar do zero (quem vem da Samsung ou de outra ROM)
+
+**Isto apaga aplicativos, contas e configurações.** Quem usa a v3 do autor original também deve seguir por aqui, porque manter os dados dela não foi testado.
+
+1. No TWRP, toque em **Wipe** e deslize em **Swipe to Factory Reset**.
+2. Volte e siga os três passos de "Atualizar".
+
+A mensagem `E:unknown command [log]` é inofensiva. **Com qualquer outro erro, não reinicie:** tire uma foto e restaure o backup (parte 6).
+
+## 5. Primeiro início
+
+- O primeiro início demora mais que o normal. Se passar de 20 minutos no logotipo, vá para a parte 6.
+- Nos primeiros minutos o tablet pode ficar lento, porque compila os aplicativos mais usados.
+- A loja é o **F-Droid**. Cada instalação ou atualização pede uma confirmação.
+
+## 6. Voltar atrás
+
+**Para o sistema que você tinha:** no TWRP, faça **Wipe > Swipe to Factory Reset**, abra **Restore**, escolha o backup e marque **Boot, System e Data**. Só restaure EFS, Modem e NV se eles tiverem sido danificados, e apenas no mesmo tablet de onde saíram.
+
+**Para o sistema da Samsung (apaga tudo e remove o TWRP):**
+
+1. Com o tablet desligado, segure **Volume −, Home e Ligar**, e aperte **Volume +** no aviso.
+2. No Odin, coloque os arquivos da firmware do seu modelo em BL, AP, CP e CSC.
+3. Deixe **Re-Partition** desligado, clique em **Start** e espere **PASS**.
+
+## Créditos
+
+A base é o LineageOS 16.0 v3 de [Simi4/t285-lineage](https://github.com/Simi4/t285-lineage), que por sua vez parte dos trabalhos de smt285 e jedld. Problemas desta versão são deste fork: por favor, não os relate ao autor original.
+
+---
+
+**English summary.** Install at your own risk; this is a study project made with AI help, tested on a single SM-T285M. SM-T285 (`gtexslte`) only, and the ZIP does **not** check the model. SIM, LTE, calls and GPS do not work. In TWRP: back up Boot, System, Data, EFS, Modem and NV; then flash the ZIP. Do a factory reset first unless you are updating from teste 1–6. SHA-256: `11fc0d3e5458a9e6059a602e2e6e4fb6973fe058090bb591c0a3fdacdf1c6f64`.

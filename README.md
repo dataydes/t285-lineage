@@ -5,6 +5,8 @@
 
 Correções para o Android 9 (`lineage-16.0-v3`), testadas em um único **SM-T285M**. O kernel continua sendo o original do autor.
 
+**Para instalar ou atualizar, siga o [passo a passo](INSTALAR.md), por sua conta e risco.**
+
 | Área | O que mudou | Pasta |
 |---|---|---|
 | Wi-Fi | conecta, navega e deixa de cair; funciona em instalação limpa | [`wifi-teste1`](lineage-16.0/wifi-teste1) a [`wifi-teste4`](lineage-16.0/wifi-teste4) |
@@ -12,7 +14,7 @@ Correções para o Android 9 (`lineage-16.0-v3`), testadas em um único **SM-T28
 | Bluetooth | não reinicia mais sem parar | [`bluetooth-fix`](lineage-16.0/bluetooth-fix), [`hal-shims`](lineage-16.0/hal-shims) |
 | Câmera | grava vídeo com as câmeras traseira e frontal | [`completo-teste7`](lineage-16.0/completo-teste7) |
 | Velocidade | a memória RAM fica na velocidade máxima com a tela ligada | [`ram-rapida`](lineage-16.0/ram-rapida), [`velocidade`](lineage-16.0/velocidade) |
-| Sistema enxuto | desativa aplicativos dispensáveis em 1,5 GB, e dá para desfazer | [`enxuto`](lineage-16.0/enxuto) |
+| Sistema enxuto | ZIP separado que desativa aplicativos dispensáveis em 1,5 GB, e dá para desfazer | [`enxuto`](lineage-16.0/enxuto) |
 | Loja | F-Droid incluído no pacote | [`completo-teste5`](lineage-16.0/completo-teste5) |
 
 **Ainda não funciona:** modem (SIM, 4G e ligações). A telefonia está desativada nestes testes. **Não testados:** GPS e fone de ouvido.
