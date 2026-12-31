@@ -31,6 +31,11 @@ em que foram usados. `t285-modem-teste1.sh` e `t285-modem-teste2.sh` são os pri
   era chamado e foi retirado. O registro confirma que o aviso chega ao modem. O erro 6 em
   `SET_UNSOLICITED_RESPONSE_FILTER` é esperado: o driver não tem um pedido equivalente.
 
+**Som das ligações, lido no código e sem teste:** o áudio fala com o modem direto por `/dev/spipe_lte6`
+(`audio_hw.xml`) e não depende do `modemd`. O aviso `vbc_ctl_modem_monitor_routine: socket_local_client
+failed 111` a cada 2 s só trata de queda do modem. Volume e mudo vão por comandos AT, que podem não ter
+quem os atenda aqui; é o primeiro ponto a olhar se a ligação sair com volume errado.
+
 `instalador/` gera o ZIP do TWRP. Instalar o mesmo ZIP de novo desfaz; por cima de um teste mais antigo,
 atualiza. `t285-rild.c` inicia o `rild` com `/efs` somente leitura só para ele; se a proteção falhar, o
 modem não inicia.
