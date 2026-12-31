@@ -1,0 +1,7 @@
+# GPS of the SM-T285. Not restarted by init: Android only looks for the service when it boots.
+service vendor.gnss_t285 /system/vendor/bin/hw/android.hardware.gnss@1.0-service
+    class hal
+    user system
+    group system wakelock
+    seclabel u:r:hal_gnss_default:s0
+    oneshot
