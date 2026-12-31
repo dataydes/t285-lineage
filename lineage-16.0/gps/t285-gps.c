@@ -38,6 +38,9 @@ int setvbuf(void *, char *, int, size_t);
 extern void *stdout;
 void android_set_application_target_sdk_version(uint32_t);
 int pthread_detach(pthread_t);
+typedef struct { int32_t priv[1]; } pthread_cond_t; /* zero is a valid initial value */
+int pthread_cond_wait(pthread_cond_t *, pthread_mutex_t *);
+int pthread_cond_signal(pthread_cond_t *);
 
 /* ---- hardware/gps.h, only what is used ---- */
 typedef struct { uint32_t size; int num_svs;
@@ -164,6 +167,7 @@ static const char *const op_names[] = {"init", "set_position_mode", "start", "st
 static struct op { int what, result; uint32_t a[5]; } ops[16];
 static unsigned posted, finished;
 static pthread_mutex_t ops_lock;
+static pthread_cond_t ops_new;
 static callbacks legacy;
 static volatile enum { NEW, WAITING, READY, FAILED } state;
 
@@ -182,12 +186,11 @@ static int run(const struct op *o) {
 static void *worker(void *unused) {
   (void)unused;
   for (;;) {
-    struct op o; int have;
+    struct op o;
     pthread_mutex_lock(&ops_lock);
-    have = finished != posted;
-    if (have) o = ops[finished % 16];
+    while (finished == posted) pthread_cond_wait(&ops_new, &ops_lock);
+    o = ops[finished % 16];
     pthread_mutex_unlock(&ops_lock);
-    if (!have) { usleep(20000); continue; }
     o.result = run(&o);
     LOGI("%s: %d", op_names[o.what], o.result);
     pthread_mutex_lock(&ops_lock);
@@ -197,25 +200,35 @@ static void *worker(void *unused) {
   }
   return 0;
 }
-static int call(struct op o) {
+static struct op mode_op = {.what = MODE, .a = {0, 0, 1000, 0, 0}};
+/* returns the number of the call, or -1 */
+static int post(struct op o) {
   static int started;
-  unsigned mine; int r = -1;
+  int mine = -1;
   pthread_mutex_lock(&ops_lock);
   if (!started) {
     pthread_t t;
-    if (pthread_create(&t, 0, worker, 0)) { pthread_mutex_unlock(&ops_lock); return -1; }
-    pthread_detach(t);
-    started = 1;
+    started = !pthread_create(&t, 0, worker, 0);
+    if (started) pthread_detach(t);
   }
-  mine = posted;
-  if (posted - finished < 15) { ops[posted % 16] = o; posted++; }
-  else { pthread_mutex_unlock(&ops_lock); LOGE("%s dropped: the driver is stuck", op_names[o.what]); return -1; }
+  if (started && posted - finished < 15) {
+    mine = (int)(posted & 0x7fffffff);
+    ops[posted % 16] = o;
+    posted++;
+    pthread_cond_signal(&ops_new);
+  }
   pthread_mutex_unlock(&ops_lock);
+  if (mine < 0) LOGE("%s dropped: the driver is stuck", op_names[o.what]);
+  return mine;
+}
+static int call(struct op o) {
+  int r = -1, mine = post(o);
+  if (mine < 0) return -1;
   for (int i = 0; i < WAIT_MS / 10; i++) {
     int done;
     pthread_mutex_lock(&ops_lock);
-    done = (int)(finished - mine) > 0;
-    if (done) r = ops[mine % 16].result;
+    done = (int)(finished - (unsigned)mine) > 0;
+    if (done) r = ops[(unsigned)mine % 16].result;
     pthread_mutex_unlock(&ops_lock);
     if (done) return r;
     usleep(10000);
@@ -236,39 +249,64 @@ static void *give_up(void *unused) {
   if (fd >= 0) { write(fd, "0", 1); close(fd); }
   _exit(1);
 }
-/* Android calls init again after every cleanup, for example when location is turned off and on. The
- * callbacks never change, so the library is started once and cleanup only stops it. */
-static int gps_init(callbacks *cb) {
-  pthread_t t;
-  android_cb = cb;
-  if (state == WAITING || state == READY) return 0;
-  memcpy(&legacy, cb, SAMSUNG_CALLBACKS);
-  legacy.size = SAMSUNG_CALLBACKS;
-  legacy.sv_status_cb = sv_status;
-  state = WAITING;
-  if (!pthread_create(&t, 0, give_up, 0)) pthread_detach(t);
-  return call((struct op){.what = INIT});
+/* This thread asks for a mobile data connection and the cell towers every 3 seconds, for ever, even
+ * with the GPS off. It only serves assisted GPS over the modem. */
+static void nothing(void *unused) { (void)unused; }
+static pthread_t create_thread(const char *name, void (*start)(void *), void *arg) {
+  if (!strcmp(name, "SCSCGnssCellInfoHandler")) start = nothing;
+  return android_cb->create_thread_cb(name, start, arg);
 }
-static int gps_start(void) { return call((struct op){.what = START}); }
-static int gps_stop(void) { return call((struct op){.what = STOP}); }
-static void gps_cleanup(void) { call((struct op){.what = STOP}); }
+static void capabilities(uint32_t c) { (void)c; }
+#define CAN_SCHEDULE 1 /* fixes at an interval. The library also announces assisted GPS, which is left out */
+
+/* Android calls init at boot and again after every cleanup, for example when location is turned off
+ * and on. The library itself is only started with the first real use, so that a tablet that does not
+ * use the GPS spends nothing on it. The callbacks never change. */
+static int gps_init(callbacks *cb) {
+  android_cb = cb;
+  cb->capabilities_cb(CAN_SCHEDULE);
+  return 0;
+}
+static int gps_start(void) {
+  pthread_t t;
+  if (!android_cb) return -1;
+  if (state == NEW || state == FAILED) {
+    memcpy(&legacy, android_cb, SAMSUNG_CALLBACKS);
+    legacy.size = SAMSUNG_CALLBACKS;
+    legacy.sv_status_cb = sv_status;
+    legacy.create_thread_cb = create_thread;
+    legacy.capabilities_cb = capabilities;
+    state = WAITING;
+    if (!pthread_create(&t, 0, give_up, 0)) pthread_detach(t);
+    post((struct op){.what = INIT});
+    post(mode_op);
+  }
+  return call((struct op){.what = START});
+}
+static int gps_stop(void) { return state == NEW ? 0 : call((struct op){.what = STOP}); }
+static void gps_cleanup(void) { gps_stop(); }
 static int gps_mode(uint32_t mode, uint32_t recurrence, uint32_t interval, uint32_t accuracy, uint32_t time) {
   /* Always standalone, the mode tested on the tablet: assisted GPS (SUPL) needs mobile data. */
   mode = 0;
-  return call((struct op){.what = MODE, .a = {mode, recurrence, interval, accuracy, time}});
+  mode_op = (struct op){.what = MODE, .a = {mode, recurrence, interval, accuracy, time}};
+  return state == NEW ? 0 : call(mode_op);
 }
+
+/* assisted GPS, geofences and the rest expect a library that is already running */
+static const void *no_extension(const char *name) { (void)name; return 0; }
 
 static gps_device *samsung_dev;
 static const gps_interface *get_interface(void *dev) {
   (void)dev;
   samsung = samsung_dev->get(samsung_dev);
   if (!samsung || samsung->size != sizeof *samsung) { LOGE("unexpected driver interface"); return 0; }
-  wrapped = *samsung; /* time and position hints do nothing in it, and the extensions are used as they are */
+  wrapped = *samsung; /* time and position hints do nothing in it */
   wrapped.init = gps_init;
   wrapped.start = gps_start;
   wrapped.stop = gps_stop;
   wrapped.cleanup = gps_cleanup;
   wrapped.set_position_mode = gps_mode;
+  wrapped.get_extension = no_extension;
   return &wrapped;
 }
 static module mod;
@@ -348,8 +386,8 @@ static int teste(int seconds) {
   r = g->start(); printf("%3d s: start = %d\n", secs(), r);
   while (!r && secs() < seconds) usleep(200000);
   r |= g->stop(); printf("%3d s: stop = %d\n", secs(), r);
+  usleep(20000000); /* the script measures the idle cost here */
   /* what Android does when location is turned off and on again */
-  usleep(5000000);
   g->cleanup();
   r |= g->init(&cb);
   g->set_position_mode(0, 0, 1000, 0, 0);

@@ -19,6 +19,8 @@ achamos documentação pública de como carregar o firmware dele. O serviço res
 | lista de satélites com 24 bytes por item, e não 20 | converte, com GLONASS, Galileo, BeiDou e QZSS |
 | `init` não volta enquanto o chip não responde, e travaria o Android | uma thread separada; o Android espera no máximo 3 s |
 | chip mudo faria a biblioteca tentar para sempre | segura o chip em reset e sai depois de 120 s |
+| uma thread pede dados móveis e antenas a cada 3 s, mesmo com o GPS parado | não é iniciada; GPS assistido fica de fora |
+| gasto da biblioteca sem ninguém usar o GPS | ela só é iniciada no primeiro uso |
 
 Se o serviço não estiver no ar quando o Android inicia, o tablet só fica sem GPS, como no teste 7.
 
