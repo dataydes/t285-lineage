@@ -1,0 +1,54 @@
+#!/sbin/sh
+# Internet fix for "lineage-16.0-v3 wifi-teste3" (SM-T285). Adds 2 files to /system.
+OUT=/proc/self/fd/$2
+say() { echo "ui_print $1" > $OUT; echo "ui_print" > $OUT; }
+die() { say "ERRO: $1"; umount /system 2>/dev/null; exit 1; }
+SYS=/dev/block/platform/sdio_emmc/by-name/SYSTEM
+SH=/system/bin/t285-rota.sh
+RC=/system/etc/init/t285-rota.rc
+
+say "dataydes: correcao da internet (teste 3 -> teste 4)"
+[ -f /system/build.prop ] || mount /system 2>/dev/null || mount -t ext4 $SYS /system 2>/dev/null
+[ -f /system/build.prop ] || die "nao consegui montar /system"
+mount -o rw,remount /system 2>/dev/null
+grep -q "gtexslte-wifi-teste[34]$" /system/build.prop || die "este tablet nao esta com o teste 3"
+
+cat > /tmp/t285-rota.sh <<'EOS'
+#!/system/bin/sh
+# Kernel 3.10 checks a new route's gateway without "iif lo", so none of Android 9's per-network
+# rules match and netd's default route is refused ("Network is unreachable"). This adds the rule
+# LineageOS creates when TARGET_NEEDS_NETD_DIRECT_CONNECT_RULE := true.
+# netd clears all rules when it starts, so keep checking for a minute.
+IP=${IP:-/system/bin/ip}
+i=0
+while [ $i -lt 30 ]; do
+    case "$($IP rule)" in
+        *23000:*) ;;
+        *32000:*) $IP rule add pref 23000 fwmark 0x0/0xffff lookup main ;;
+    esac
+    i=$((i + 1))
+    sleep 2
+done
+EOS
+cat > /tmp/t285-rota.rc <<'EOS'
+# Lets netd add the default route on kernel 3.10. Runs again whenever netd restarts.
+service t285_rota /system/bin/sh /system/bin/t285-rota.sh
+    user root
+    group root net_admin
+    disabled
+    oneshot
+
+on property:init.svc.netd=running
+    start t285_rota
+EOS
+cat /tmp/t285-rota.sh > $SH && cat /tmp/t285-rota.rc > $RC
+cmp -s /tmp/t285-rota.sh $SH && cmp -s /tmp/t285-rota.rc $RC || { rm -f $SH $RC; die "a gravacao em /system falhou"; }
+chown 0:2000 $SH; chmod 0755 $SH
+chown 0:0 $RC; chmod 0644 $RC
+
+sed 's/gtexslte-wifi-teste3$/gtexslte-wifi-teste4/' /system/build.prop > /tmp/build.prop
+[ -s /tmp/build.prop ] && cat /tmp/build.prop > /system/build.prop
+sync
+umount /system 2>/dev/null
+say "Pronto. Reinicie e abra um site."
+exit 0

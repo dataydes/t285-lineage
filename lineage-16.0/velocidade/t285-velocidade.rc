@@ -1,0 +1,9 @@
+# Runs after Android has finished booting, so it can never stop the tablet from starting.
+service t285_veloc /system/bin/sh /system/bin/t285-velocidade.sh
+    user root
+    group root system readproc media_rw
+    disabled
+    oneshot
+
+on property:sys.boot_completed=1
+    start t285_veloc

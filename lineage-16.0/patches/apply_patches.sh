@@ -23,7 +23,9 @@ apply_series() {
     fi
     git -C "$dest" fetch --depth=1 "$url" "$base"
     git -C "$dest" checkout -q -B gtexslte-pie FETCH_HEAD
-    git -C "$dest" -c user.name="gtexslte-port" -c user.email="port@localhost" am -q "$HERE/$name"/*.patch
+    # Some upstream files (kernel, hardware/sprd) use CRLF line endings, but the patches were
+    # saved with LF, so their context lines only match when whitespace differences are ignored.
+    git -C "$dest" -c user.name="gtexslte-port" -c user.email="port@localhost" am -q --ignore-whitespace "$HERE/$name"/*.patch
     echo "Applied $(ls "$HERE/$name"/*.patch | wc -l) patches."
 }
 

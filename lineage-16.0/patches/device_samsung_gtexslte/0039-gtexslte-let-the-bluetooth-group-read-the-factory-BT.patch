@@ -1,0 +1,30 @@
+From f62e7ee0d22e0676d04a5c6390486a5b5dd056aa Mon Sep 17 00:00:00 2001
+From: dataydes <2475990+dataydes@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 18:33:45 +0000
+Subject: [PATCH] gtexslte: let the bluetooth group read the factory BT address
+
+Android 9 removed the net_bt_stack group, so this chown failed and the
+Bluetooth HAL aborted with "No Bluetooth Address!" in an endless loop.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01TucBdrU5Z47xm6RktpeLKN
+---
+ init.sc8830.rc | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/init.sc8830.rc b/init.sc8830.rc
+index 6d1342b..cf168b9 100755
+--- a/init.sc8830.rc
++++ b/init.sc8830.rc
+@@ -329,7 +329,7 @@ on boot
+     chmod 0775 /efs/bluetooth
+     setprop ro.bt.bdaddr_path "/efs/bluetooth/bt_addr"
+     chown bluetooth net_bt_stack ro.bt.bdaddr_path
+-    chown radio net_bt_stack /efs/bluetooth/bt_addr
++    chown radio bluetooth /efs/bluetooth/bt_addr
+     chmod 0640 /efs/bluetooth/bt_addr
+ 
+ 
+-- 
+2.43.0
+

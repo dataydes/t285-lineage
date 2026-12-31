@@ -1,0 +1,28 @@
+#!/sbin/sh
+# Bluetooth restart fix for "lineage-16.0-v3 wifi-testeN" (SM-T285). Adds 1 file to /system.
+OUT=/proc/self/fd/$2
+say() { echo "ui_print $1" > $OUT; echo "ui_print" > $OUT; }
+die() { say "ERRO: $1"; umount /system 2>/dev/null; exit 1; }
+SYS=/dev/block/platform/sdio_emmc/by-name/SYSTEM
+RC=/system/etc/init/t285-bluetooth.rc
+
+say "dataydes: correcao do Bluetooth que reinicia"
+[ -f /system/build.prop ] || mount /system 2>/dev/null || mount -t ext4 $SYS /system 2>/dev/null
+[ -f /system/build.prop ] || die "nao consegui montar /system"
+mount -o rw,remount /system 2>/dev/null
+grep -q "gtexslte-wifi-teste[34]$" /system/build.prop || die "este tablet nao esta com o teste 3 ou 4"
+
+cat > /tmp/t285-bluetooth.rc <<'EOS'
+# Android 9 has no net_bt_stack group, so the chown in init.sc8830.rc fails and the Bluetooth
+# service cannot read the factory address. It then aborts and restarts forever.
+on boot
+    chown radio bluetooth /efs/bluetooth/bt_addr
+    chmod 0640 /efs/bluetooth/bt_addr
+EOS
+cat /tmp/t285-bluetooth.rc > $RC
+cmp -s /tmp/t285-bluetooth.rc $RC || { rm -f $RC; die "a gravacao em /system falhou"; }
+chown 0:0 $RC; chmod 0644 $RC
+sync
+umount /system 2>/dev/null
+say "Pronto. Reinicie o tablet."
+exit 0
