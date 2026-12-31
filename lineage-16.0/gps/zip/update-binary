@@ -1,5 +1,6 @@
 #!/sbin/sh
-# GPS for "lineage-16.0-v3 wifi-teste7" (SM-T285). Install once to turn it on, install again to undo.
+# GPS for "lineage-16.0-v3 wifi-teste7" (SM-T285). Install once to turn it on. Installing the same ZIP
+# again undoes it; a ZIP with another version of the program updates it.
 # Only adds two files to /system. Changes nothing that is already there, except the owner of the
 # GPS driver's own files in /data/system/gps.
 OUT=/proc/self/fd/$2; ZIP=$3
@@ -15,7 +16,11 @@ say "dataydes: GPS no Android 9"
 [ -f $S/build.prop ] || die "nao consegui montar /system"
 mount -o rw,remount /system 2>/dev/null
 
-if [ -f $RC ]; then
+rm -rf $T; mkdir -p $T
+unzip -o "$ZIP" 'system/*' -d $T >/dev/null 2>&1
+N=$T/system
+( cd $N && md5sum -c lista.md5 >/dev/null 2>&1 ) || die "o ZIP esta incompleto; copie de novo"
+if cmp -s $N/t285-gps $BIN && cmp -s $N/t285-gps.rc $RC; then
     rm -f $RC $BIN
     [ -e $RC ] || [ -e $BIN ] && die "nao consegui apagar os arquivos do GPS"
     fim
@@ -24,10 +29,8 @@ if [ -f $RC ]; then
     exit 0
 fi
 grep -q "gtexslte-wifi-teste7$" $S/build.prop || die "este tablet nao esta com o teste 7"
-rm -rf $T; mkdir -p $T
-unzip -o "$ZIP" 'system/*' -d $T >/dev/null 2>&1
-N=$T/system
-( cd $N && md5sum -c lista.md5 >/dev/null 2>&1 ) || die "o ZIP esta incompleto; copie de novo"
+FEITO="GPS LIGADO"; [ -f $RC ] && FEITO="GPS ATUALIZADO"
+rm -f $RC
 # the .rc goes last: without it Android ignores the program
 if cat $N/t285-gps > $BIN && cmp -s $N/t285-gps $BIN && chown 0:2000 $BIN && chmod 0755 $BIN &&
    cat $N/t285-gps.rc > $RC && cmp -s $N/t285-gps.rc $RC && chown 0:0 $RC && chmod 0644 $RC; then
@@ -35,11 +38,11 @@ if cat $N/t285-gps > $BIN && cmp -s $N/t285-gps $BIN && chown 0:2000 $BIN && chm
     chcon u:object_r:system_file:s0 $RC 2>/dev/null
 else
     rm -f $RC $BIN
-    die "a gravacao em /system falhou e foi desfeita"
+    die "a gravacao em /system falhou; o GPS ficou desligado"
 fi
 # files left by the test that ran as root; the service runs as system
 [ -d /data/system/gps ] && chown 1000:1000 /data/system/gps/* 2>/dev/null
 fim
-say "Pronto: GPS LIGADO."
+say "Pronto: $FEITO."
 say "Para desfazer, instale este mesmo ZIP de novo."
 exit 0

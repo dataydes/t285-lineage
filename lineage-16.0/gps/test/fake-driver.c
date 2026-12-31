@@ -22,7 +22,7 @@ static void loop(void *x) {
     int prn[6] = {5, 33, 70, 103, 194, 203};
     s = (struct st){.size = sizeof s, .n = 6, .eph = 1 << 4, .use = 1 << 4};
     for (int i = 0; i < 6; i++) s.sv[i] = (struct sv){24, prn[i], 20.f + i, 45, 90, i < 3};
-    cb.sv(&s); cb.nmea(123, "$GPGGA", 6);
+    cb.sv(&s); cb.nmea(123, "$GPGGA,a longer line,rest", 20); cb.nmea(123, "$GPGGA,rest", 6);
     if (++k == 2 && mode_file() == 'c') { int f = open(getenv("MODO"), O_WRONLY); write(f, "o", 1); close(f); LOGE("crash"); *(volatile int *)0 = 1; }
     if (k == 4) { l = (struct loc){.size = 56, .flags = 1, .lat = 1.5, .acc = 7}; cb.loc(&l); }
   }

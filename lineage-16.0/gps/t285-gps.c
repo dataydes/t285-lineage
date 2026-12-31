@@ -176,12 +176,13 @@ static void d_status(void *s) {
 }
 static void d_nmea(int64_t time, const char *text, int n) {
   message m;
-  if (n < 0 || n > (int)sizeof m.u.nmea.text) return;
+  if (n < 0 || n >= (int)sizeof m.u.nmea.text) return;
   m.type = NMEA;
   m.n = n;
   m.u.nmea.time = time;
   memcpy(m.u.nmea.text, text, (size_t)n);
-  send_message(TO_SERVICE, &m, 8 + (size_t)n);
+  m.u.nmea.text[n] = 0; /* n does not count it, but Android refuses the text without it */
+  send_message(TO_SERVICE, &m, 8 + (size_t)n + 1);
 }
 static void d_satellites(void *p) {
   const sam_status *in = p;
@@ -428,7 +429,7 @@ EXPORT int hw_get_module(const char *id, const module **out) {
 }
 
 /* ---- --teste ---- */
-static volatile int n_nmea, n_sv, n_fix, best_accuracy = 1 << 30;
+static volatile int n_nmea, n_unterminated, n_sv, n_fix, best_accuracy = 1 << 30;
 static int64_t t0;
 static int secs(void) { return (int)((now() - t0) / 1000); }
 static void t_location(location *l) {
@@ -437,7 +438,7 @@ static void t_location(location *l) {
   if ((int)l->accuracy < best_accuracy) best_accuracy = (int)l->accuracy;
 }
 static void t_status(void *s) { printf("%3d s: estado do motor %d\n", secs(), ((uint16_t *)s)[2]); }
-static void t_nmea(int64_t t, const char *s, int n) { (void)t; (void)s; (void)n; n_nmea++; }
+static void t_nmea(int64_t t, const char *s, int n) { (void)t; n_nmea++; if (s[n]) n_unterminated++; }
 static void t_caps(uint32_t c) { printf("%3d s: recursos 0x%x\n", secs(), c); }
 static void t_none(void) {}
 static void t_sv(gnss_status *s) {
@@ -479,6 +480,7 @@ static int teste(int seconds) {
   g->cleanup();
   printf("fim: nmea=%d listas_de_satelites=%d posicoes=%d", n_nmea, n_sv, n_fix);
   if (n_fix) printf(" melhor_precisao=%dm", best_accuracy);
+  if (n_unterminated) printf(" NMEA_SEM_ZERO_NO_FIM=%d", n_unterminated);
   printf("\n");
   return r != 0;
 }

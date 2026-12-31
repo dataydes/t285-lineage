@@ -23,10 +23,15 @@ achamos documentação pública de como carregar o firmware dele. O serviço res
 | uma thread pede dados móveis e antenas a cada 3 s, mesmo com o GPS parado | não é iniciada; GPS assistido fica de fora |
 | a biblioteca gasta uns 8% de um núcleo depois de parar | o processo dela é encerrado |
 
+**Internet:** a biblioteca da Samsung baixa previsões de órbita (SGEE) de `sgee.ssi.samsung.com`, porta 80, sem
+criptografia. O pedido leva o caminho de um arquivo fixo e uma credencial genérica do `gnss_cfg.xml`; no código, não
+há posição nem identificador do tablet nele. O servidor vê o endereço IP. `OperationMode` 2 ou 3 no `gnss_cfg.xml`
+deveria desligar o download; ainda não testado.
+
 Se o serviço não estiver no ar quando o Android inicia, o tablet só fica sem GPS, como no teste 7.
 
     build.sh <system extraído> <saída>        # clang + lld, sem NDK
-    zip/pack.sh    <system extraído> <zip>    # ZIP para o TWRP; instalar de novo desfaz
+    zip/pack.sh    <system extraído> <zip>    # ZIP para o TWRP; outra versão atualiza, a mesma desfaz
     test/run.sh <system extraído> <chroot>    # biblioteca simulada: normal, queda e chip mudo
     t285-gps-teste1.sh <pasta> <segundos>     # no tablet, como root, sem instalar
 
