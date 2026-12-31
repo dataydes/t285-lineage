@@ -11,6 +11,7 @@
  *   - androidGetTid, removed from Android 9 and still imported by the library;
  *   - loading the ICU of Android 9 before the old one the library brings;
  *   - its configuration files, which it looks for in /system/etc and this ROM keeps in /vendor/etc;
+ *   - no internet: its download of orbit predictions is turned off;
  *   - the satellite list, which Samsung extended: 24 bytes per satellite instead of 20;
  *   - the bionic rules of the Android version the library was written for (API 22).
  * The symbols exported here are found before those of the system because the linker searches the main
@@ -29,6 +30,7 @@
 #define DRIVER "/system/vendor/lib/hw/gps.default.so"
 #endif
 #define O_CREAT 0100
+#define O_TRUNC 01000
 
 int gettid(void);
 unsigned getuid(void);
@@ -115,8 +117,11 @@ static void *libc(const char *name) {
   void *h = dlopen("libc.so", RTLD_NOW);
   return h ? dlsym(h, name) : 0;
 }
+#define ROM_CONFIG "/system/vendor/etc/gnss_cfg.xml"
+#define OWN_CONFIG "/data/system/gps/t285-gnss_cfg.xml"
+static const char *config = ROM_CONFIG;
 static const char *moved(const char *p) {
-  if (p && !strcmp(p, "/system/etc/gnss_cfg.xml")) return "/system/vendor/etc/gnss_cfg.xml";
+  if (p && !strcmp(p, "/system/etc/gnss_cfg.xml")) return config;
   if (p && !strcmp(p, "/system/etc/HARRIER_ASIC_PATCH.bin")) return "/system/vendor/etc/HARRIER_ASIC_PATCH.bin";
   if (p && !strcmp(p, "/system/etc/ca.pem")) return "/system/vendor/etc/ca.pem";
   return p;
@@ -137,6 +142,34 @@ EXPORT int open(const char *p, int flags, ...) {
   if (flags & O_CREAT) { va_list a; va_start(a, flags); mode = va_arg(a, int); va_end(a); }
   if (!real_open) real_open = libc("open");
   return real_open(moved(p), flags, mode);
+}
+
+/* No internet. The library downloads orbit predictions from a Samsung server over plain HTTP. The
+ * configuration of the ROM is copied with that turned off: OperationMode 0 (downloaded and calculated
+ * predictions) becomes 2 (only calculated). Any other attempt stops here and at the missing inet group. */
+int *__errno(void);
+EXPORT int socket(int domain, int type, int protocol) {
+  static int (*real)(int, int, int);
+  if (domain != AF_UNIX) { *__errno() = 13; return -1; } /* EACCES */
+  if (!real) real = libc("socket");
+  return real(domain, type, protocol);
+}
+static void make_config(void) {
+  static const char key[] = "<OperationMode>";
+  static char text[65536];
+  int fd = open(ROM_CONFIG, O_CLOEXEC), found = 0;
+  ssize_t n = 0, r;
+  if (fd < 0) return;
+  while (n < (ssize_t)sizeof text && (r = read(fd, text + n, sizeof text - (size_t)n)) > 0) n += r;
+  close(fd);
+  for (ssize_t i = 0; i + (ssize_t)sizeof key < n; i++)
+    if (!strncmp(text + i, key, sizeof key - 1)) { text[i + (ssize_t)sizeof key - 1] = '2'; found++; }
+  if (found != 1 || n == (ssize_t)sizeof text) { LOGW("unexpected configuration"); return; }
+  fd = open(OWN_CONFIG, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+  if (fd < 0) { LOGW("could not write the configuration"); return; }
+  r = write(fd, text, (size_t)n);
+  close(fd);
+  if (r == n) config = OWN_CONFIG;
 }
 
 /* ---- messages between the two processes ---- */
@@ -256,6 +289,7 @@ static int driver(void) {
   message m;
   int r;
   prctl(PR_SET_PDEATHSIG, SIGKILL);
+  make_config();
   if (!(g = open_samsung())) return 1;
   r = g->init(&cb);
   LOGI("init: %d", r);
@@ -500,8 +534,8 @@ int main(int argc, char **argv) {
   void *service = 0;
   android_set_application_target_sdk_version(22);
   if (!getuid()) { /* started by hand as root: same user and groups as in the .rc */
-    static const unsigned groups[] = {1000, 3003, 3010}; /* system, inet, wakelock */
-    if (setgroups(3, groups) || setgid(1000) || setuid(1000)) return 1;
+    static const unsigned groups[] = {1000, 3010}; /* system, wakelock */
+    if (setgroups(2, groups) || setgid(1000) || setuid(1000)) return 1;
   }
   if (argc == 2 && !strcmp(argv[1], "--driver")) _exit(driver());
   if (argc == 3 && !strcmp(argv[1], "--teste")) exit(teste(atoi(argv[2])));

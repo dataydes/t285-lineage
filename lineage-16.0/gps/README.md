@@ -23,10 +23,10 @@ achamos documentação pública de como carregar o firmware dele. O serviço res
 | uma thread pede dados móveis e antenas a cada 3 s, mesmo com o GPS parado | não é iniciada; GPS assistido fica de fora |
 | a biblioteca gasta uns 8% de um núcleo depois de parar | o processo dela é encerrado |
 
-**Internet:** a biblioteca da Samsung baixa previsões de órbita (SGEE) de `sgee.ssi.samsung.com`, porta 80, sem
-criptografia. O pedido leva o caminho de um arquivo fixo e uma credencial genérica do `gnss_cfg.xml`; no código, não
-há posição nem identificador do tablet nele. O servidor vê o endereço IP. `OperationMode` 2 ou 3 no `gnss_cfg.xml`
-deveria desligar o download; ainda não testado.
+**Internet:** não usa. A biblioteca da Samsung baixaria previsões de órbita (SGEE) de `sgee.ssi.samsung.com`,
+porta 80, sem criptografia; no tablet, ela abriu 14 conexões em 14 minutos, sem sinal de que o download terminasse.
+O serviço copia o `gnss_cfg.xml` com `OperationMode` 2 (só previsões calculadas), recusa sockets de internet e não
+entra no grupo `inet`.
 
 Se o serviço não estiver no ar quando o Android inicia, o tablet só fica sem GPS, como no teste 7.
 

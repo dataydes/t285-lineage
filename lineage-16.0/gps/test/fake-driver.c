@@ -4,6 +4,7 @@
 #define LOG_TAG "fake"
 #define EXPORT __attribute__((visibility("default")))
 int androidGetTid(void);
+int socket(int, int, int);
 char *getenv(const char *);
 struct sv { uint32_t size; int prn; float snr, el, az; int used; };
 struct st { uint32_t size; int n; struct sv sv[32]; uint32_t eph, alm, use; };
@@ -31,6 +32,7 @@ static void status(uint16_t v) { uint32_t s[2] = {8, v}; cb.status(s); }
 static int init(void *p) {
   memcpy(&cb, p, 40);
   if (cb.size != 40) return -1;
+  if (socket(2, 1, 0) >= 0) LOGE("internet socket was allowed"); else LOGI("no internet");
   LOGI("init in thread %d", androidGetTid() > 0);
   while (mode_file() == 'm') usleep(100000);
   cb.caps(7); cb.thread("SCSCGnssCellInfoHandler", bad, 0); cb.thread("loop", loop, 0);
