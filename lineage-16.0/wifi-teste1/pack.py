@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Repack an edited system.img into the original block-OTA zip."""
 import sys, zipfile, brotli
-orig_img, new_img, src_zip, dst_zip, build_prop = sys.argv[1:]
+orig_img, new_img, src_zip, dst_zip, build_prop = sys.argv[1:6]
+label = sys.argv[6] if len(sys.argv) > 6 else "teste 7"
 BS = 4096
 z = zipfile.ZipFile(src_zip)
 L = z.read("system.transfer.list").decode().split("\n")
@@ -49,5 +50,6 @@ with zipfile.ZipFile(dst_zip, "w") as o:
         elif zi.filename == "system/build.prop": o.writestr(ni, open(build_prop, "rb").read())
         elif zi.filename.endswith("updater-script"):
             s = z.read(zi).decode()
-            o.writestr(ni, 'ui_print("dataydes: v3 corrigido + F-Droid (teste 7)");\n' + s)
+            if s.startswith('ui_print("dataydes:'): s = s.split("\n", 1)[1]
+            o.writestr(ni, f'ui_print("dataydes: v3 corrigido + F-Droid ({label})");\n' + s)
         else: o.writestr(ni, z.read(zi))
