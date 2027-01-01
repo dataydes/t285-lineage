@@ -6,6 +6,9 @@ Baseline, original kernel, from the discharge history that Android keeps (64 ste
 remote test agent was installed): 16.3 minutes per 1%, or 3.7% per hour, about 147 mA on average for 4000 mAh.
 The last 15 steps, one minute each, are the gauge correcting itself and are left out.
 
+Original kernel on teste 8, unplugged, no SIM card, 1005 s: asleep 357 s (35%) in a single sleep, 1 suspend and 13
+failures, 31 mAh, 111 mA on average. One run only.
+
 Cause: any aborted suspend ran the late_resume handlers with the screen off. They powered the panel on and sent a
 command to the Wi-Fi chip, whose wakelock (about 0.5 s) aborted the next suspend. Patches 0077 and 0078 fix it.
 
