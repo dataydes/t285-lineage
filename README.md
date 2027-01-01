@@ -11,7 +11,7 @@ Todos podem ajudar, mesmo sem experiência com firmware: a inteligência artific
 
 ## O que este fork acrescenta (até o teste 8)
 
-Correções para o Android 9 (`lineage-16.0-v3`), testadas em um único **SM-T285M**, uma a uma. O pacote do teste 8, com todas juntas, ainda não foi instalado. O kernel continua sendo o original do autor.
+Correções para o Android 9 (`lineage-16.0-v3`), testadas em um único **SM-T285M**, onde o pacote completo do teste 8 foi instalado por cima do teste 7 e iniciou sem travamentos. O kernel continua sendo o original do autor.
 
 **Para instalar ou atualizar, siga o [passo a passo](INSTALAR.md), por sua conta e risco.**
 

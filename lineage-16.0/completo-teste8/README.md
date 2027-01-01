@@ -8,7 +8,9 @@ Made with AI help. teste 7 plus:
 - sound in videos: `audio_policy_configuration.xml` no longer lists the back microphone, which the SM-T285 does not have;
 - `ro.radio.noril=yes` leaves `build.prop`.
 
-These pieces ran on the tablet one by one, on top of teste 7. **This ZIP as a whole has not been installed yet.**
+These pieces ran on the tablet one by one, on top of teste 7. The whole ZIP was
+then installed over teste 7 without a wipe (2027-01-01): it boots, the modem and GPS services run, and there were no new
+crashes in the first minutes. Still to check: a video with voice, a GPS position on this version, a clean install and a SIM.
 The kernel is still the one of the v3 release. No test-only access (SMB, remote agent) is included.
 
     edit8.sh <copy of the teste 7 system.img> <build.prop> <system directory of the modem ZIP> <system directory of the GPS ZIP>
