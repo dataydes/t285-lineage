@@ -6,7 +6,7 @@ Arquivo: `lineage-16.0-v3-gtexslte-wifi-teste8.zip` (439.461.001 bytes), na pág
 
 ## Antes de decidir
 
-**Só para o SM-T285 (`gtexslte`).** Confira o modelo na etiqueta traseira. **O ZIP não verifica o modelo**, então não vai impedir você de instalá-lo no aparelho errado. Não use no SM-T280 (só Wi-Fi) nem no SM-T285YD.
+**Só para o SM-T285 (`gtexslte`).** Confira o modelo na etiqueta traseira. O SM-T285M, a versão latino-americana, também serve e é o modelo em que tudo foi testado. Depois de instalado, o Android mostra "SM-T285" nos dois casos, então vale o que está na etiqueta. **O ZIP não verifica o modelo**, então não vai impedir você de instalá-lo no aparelho errado. Não use no SM-T280 (só Wi-Fi) nem no SM-T285YD.
 
 **O que foi testado:** um único tablet, um SM-T285M (América Latina, banda base `T285MUBU0ARA1`) com TWRP 3.0.2-1. O teste 8 entrou como atualização do teste 7, sem Wipe, e iniciou sem travamentos. A posição do GPS foi obtida com o mesmo programa, ainda sobre o teste 7. A instalação do zero foi feita com o teste 1, vindo de outra ROM com Android 7. Instalar o teste 7 ou o 8 do zero, ou vindo direto do sistema da Samsung, ainda não foi testado.
 
