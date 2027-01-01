@@ -1,7 +1,7 @@
 # Android 9 v3, somente Wi-Fi, teste 1
 
 Correções aplicadas sobre a imagem pronta do `lineage-16.0-v3`, sem recompilar o Android.
-Feito com ajuda de IA (Claude). **Ainda não testado em um tablet.**
+Feito com ajuda de IA (Claude). Estas correções seguem no teste 8, que rodou em um SM-T285M.
 
 | Mudança | Onde | Por quê |
 |---|---|---|

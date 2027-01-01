@@ -1,6 +1,6 @@
 # Modem no Android 9 (em andamento)
 
-Feito com ajuda de IA. **No tablet, testado até o teste 3, sem chip.**
+Feito com ajuda de IA. **Testado no tablet só sem chip**, por último no teste 8, com o IMEI igual ao da etiqueta.
 
 O `rild` do Android 9 não abria porque a `libril.so` da ROM é a original da Samsung (Android 5.1), que
 não tem cinco funções nem a interface HIDL que o Android 9 usa. `libril/` é a `libril` do LineageOS 16

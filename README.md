@@ -20,18 +20,18 @@ Correções para o Android 9 (`lineage-16.0-v3`), testadas em um único **SM-T28
 | Wi-Fi | conecta, navega e deixa de cair; funciona em instalação limpa | [`wifi-teste1`](lineage-16.0/wifi-teste1) a [`wifi-teste4`](lineage-16.0/wifi-teste4) |
 | Navegador | as páginas abrem (antes paravam em 10%) | [`navegador-fix`](lineage-16.0/navegador-fix) |
 | Bluetooth | não reinicia mais sem parar | [`bluetooth-fix`](lineage-16.0/bluetooth-fix), [`hal-shims`](lineage-16.0/hal-shims) |
-| Câmera | grava vídeo com as câmeras traseira e frontal; correção do vídeo sem som (falta confirmar com voz) | [`completo-teste7`](lineage-16.0/completo-teste7), [`completo-teste8`](lineage-16.0/completo-teste8) |
+| Câmera | grava vídeo com as câmeras traseira e frontal; vídeos com som | [`completo-teste7`](lineage-16.0/completo-teste7), [`completo-teste8`](lineage-16.0/completo-teste8) |
 | GPS | acha a posição só com satélites, sem internet | [`gps`](lineage-16.0/gps) |
-| Modem | o Android conversa com o modem e enxerga a rede; **testado só sem chip** | [`modem`](lineage-16.0/modem) |
+| Modem | o Android conversa com o modem, enxerga a rede e mantém o IMEI original; **testado só sem chip** | [`modem`](lineage-16.0/modem) |
 | Velocidade | a memória RAM fica na velocidade máxima com a tela ligada | [`ram-rapida`](lineage-16.0/ram-rapida), [`velocidade`](lineage-16.0/velocidade) |
 | Sistema enxuto | ZIP separado que desativa aplicativos dispensáveis em 1,5 GB, e dá para desfazer | [`enxuto`](lineage-16.0/enxuto) |
 | Loja | F-Droid incluído no pacote | [`completo-teste5`](lineage-16.0/completo-teste5) |
 
-**Não testados:** chip (SIM), sinal, 4G, SMS e ligações; GPS em movimento; fone de ouvido com fio.
+**Falta testar:** sinal, 4G, SMS e ligações com chip; instalação do zero desta versão; alguns dias de uso contínuo; GPS em movimento.
 
 O branch [`feat/android9-kernel-desempenho`](../../tree/feat/android9-kernel-desempenho) traz um kernel modificado que **nunca foi iniciado em um tablet**. Não o instale sem um backup do kernel atual.
 
-*In short: a study fork, made with AI help, that fixes Wi-Fi, browser, Bluetooth, video recording, GPS and RAM speed on the Android 9 port. The modem starts, but SIM, LTE, SMS and calls are untested.*
+*In short: a study fork, made with AI help, that fixes Wi-Fi, browser, Bluetooth, video recording, GPS and RAM speed on the Android 9 port. The modem starts, but SIM, LTE, SMS and calls are untested, and so are a clean install and several days of use.*
 
 # LineageOS 14.1 (Android 7.1.2) for the Galaxy Tab A 7.0 LTE 2016 — SM-T285 (`gtexslte`)
 

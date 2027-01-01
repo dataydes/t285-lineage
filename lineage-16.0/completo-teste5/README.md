@@ -25,4 +25,4 @@ Dá para instalar por cima dos testes 1 a 4 sem Wipe: o ZIP só regrava `/system
 
 SHA-256 do ZIP: `e548975f496a28cd406320a17ef2b43fad6ab07f2135f4e5215000c8ed68ae2a`
 
-Conferido em simulação com o instalador do próprio ZIP. **Ainda não testado em um tablet.**
+Conferido em simulação com o instalador do próprio ZIP. Estas correções seguem no teste 8, que rodou em um SM-T285M.

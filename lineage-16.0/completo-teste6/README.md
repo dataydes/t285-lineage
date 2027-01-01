@@ -13,4 +13,4 @@ por cima dos testes 1 a 5 sem Wipe.
 
 SHA-256 do ZIP: `f9b422c893fd04f3b1eb3e53197ece4496d55dc59b62cd747e9b75b5c1c2d55e`
 
-Conferido em simulação com o instalador do próprio ZIP. **Ainda não testado em um tablet.**
+Conferido em simulação com o instalador do próprio ZIP. Estas correções seguem no teste 8, que rodou em um SM-T285M.

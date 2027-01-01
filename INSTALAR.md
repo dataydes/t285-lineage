@@ -8,11 +8,24 @@ Arquivo: `lineage-16.0-v3-gtexslte-wifi-teste8.zip` (439.461.001 bytes), na pág
 
 **Só para o SM-T285 (`gtexslte`).** Confira o modelo na etiqueta traseira. O SM-T285M, a versão latino-americana, também serve e é o modelo em que tudo foi testado. Depois de instalado, o Android mostra "SM-T285" nos dois casos, então vale o que está na etiqueta. **O ZIP não verifica o modelo**, então não vai impedir você de instalá-lo no aparelho errado. Não use no SM-T280 (só Wi-Fi) nem no SM-T285YD.
 
-**O que foi testado:** um único tablet, um SM-T285M (América Latina, banda base `T285MUBU0ARA1`) com TWRP 3.0.2-1. O teste 8 entrou como atualização do teste 7, sem Wipe, e iniciou sem travamentos. A posição do GPS foi obtida com o mesmo programa, ainda sobre o teste 7. A instalação do zero foi feita com o teste 1, vindo de outra ROM com Android 7. Instalar o teste 7 ou o 8 do zero, ou vindo direto do sistema da Samsung, ainda não foi testado.
+**O que foi testado:** um único tablet, um SM-T285M (América Latina, banda base `T285MUBU0ARA1`) com TWRP 3.0.2-1, no dia 1º de janeiro de 2027. O teste 8 entrou como atualização do teste 7, sem Wipe, e não travou.
 
-| Funciona | Não testado |
+| Aprovado no teste 8 | Detalhe |
 |---|---|
-| Wi-Fi, navegador, Bluetooth, som, fotos e vídeo com as duas câmeras, GPS parado a céu aberto, F-Droid | **Chip (SIM), sinal, 4G, ligações e SMS**; som dos vídeos com voz; GPS em movimento; fone de ouvido com fio |
+| Vídeo | som e imagem nas duas câmeras; o primeiro segundo pode sair mudo |
+| Fones | com fio e Bluetooth |
+| Wi-Fi e navegador | conectam e abrem páginas |
+| GPS | posição em cerca de 3 minutos, precisão média de 11 metros, a céu aberto |
+| Modem, sem chip | inicia e enxerga a rede; o IMEI continua igual ao da etiqueta |
+
+**O que ainda falta testar:**
+
+- **Com chip:** sinal, 4G, SMS e ligações. Nada disso foi testado.
+- **Instalação do zero** do teste 8, ou vindo direto do sistema da Samsung. A última instalação do zero foi a do teste 1, vindo de outra ROM com Android 7.
+- **Uso contínuo** por alguns dias. Os testes duraram algumas horas.
+- GPS em movimento.
+
+**Bateria:** parado com a tela apagada, o tablet quase não entra em sono profundo, então pode descarregar mais rápido do que deveria. Isso foi visto no teste 7, e o gasto ainda não foi medido.
 
 **Não conte com este tablet para ligações de emergência.** O modem só foi testado sem chip.
 
@@ -91,4 +104,4 @@ A base é o LineageOS 16.0 v3 de [Simi4/t285-lineage](https://github.com/Simi4/t
 
 ---
 
-**English summary.** Install at your own risk; this is a study project made with AI help, tested on a single SM-T285M. SM-T285 (`gtexslte`) only, and the ZIP does **not** check the model. GPS works outdoors. SIM, LTE, SMS and calls are untested: do not rely on it for emergency calls. In TWRP: back up Boot, System, Data, EFS, Modem and NV; then flash the ZIP. Do a factory reset first unless you are updating from teste 1–7. SHA-256: `8725d2fa3578da45e0e126c28cc702bcc9528afa3dc7d7b0af9857b7df3b8797`.
+**English summary.** Install at your own risk; this is a study project made with AI help, tested on a single SM-T285M. SM-T285 (`gtexslte`) only, and the ZIP does **not** check the model. Video with sound, wired and Bluetooth headphones, Wi-Fi and outdoor GPS work, and the IMEI is unchanged. Still untested: anything with a SIM (signal, LTE, SMS, calls), a clean install of this version, and several days of use. Do not rely on it for emergency calls. In TWRP: back up Boot, System, Data, EFS, Modem and NV; then flash the ZIP. Do a factory reset first unless you are updating from teste 1–7. SHA-256: `8725d2fa3578da45e0e126c28cc702bcc9528afa3dc7d7b0af9857b7df3b8797`.

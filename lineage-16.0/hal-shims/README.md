@@ -38,4 +38,4 @@ formato que o codificador pede. Prévia e fotos passam direto.
     test/run-cam.sh <system extraído> <chroot com qemu>  # câmera simulada
 
 `test/real-libs.c` carrega as bibliotecas reais da Samsung pela imagem pronta.
-**Ainda não testado em um tablet.**
+Estas correções seguem no teste 8, que rodou em um SM-T285M.
