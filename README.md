@@ -27,7 +27,7 @@ Correções para o Android 9 (`lineage-16.0-v3`), testadas em um único **SM-T28
 | Sistema enxuto | ZIP separado que desativa aplicativos dispensáveis em 1,5 GB, e dá para desfazer | [`enxuto`](lineage-16.0/enxuto) |
 | Loja | F-Droid incluído no pacote | [`completo-teste5`](lineage-16.0/completo-teste5) |
 
-**Falta testar:** sinal, 4G, SMS e ligações com chip; instalação do zero desta versão; alguns dias de uso contínuo; GPS em movimento.
+**Publicado sem testar, e sem previsão de teste por aqui:** sinal, 4G, SMS e ligações com chip; instalação do zero desta versão; alguns dias de uso contínuo; GPS em movimento.
 
 O branch [`feat/android9-kernel-desempenho`](../../tree/feat/android9-kernel-desempenho) traz um kernel modificado que **nunca foi iniciado em um tablet**. Não o instale sem um backup do kernel atual.
 

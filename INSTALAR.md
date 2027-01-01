@@ -18,7 +18,7 @@ Arquivo: `lineage-16.0-v3-gtexslte-wifi-teste8.zip` (439.461.001 bytes), na pág
 | GPS | posição em cerca de 3 minutos, precisão média de 11 metros, a céu aberto |
 | Modem, sem chip | inicia e enxerga a rede; o IMEI continua igual ao da etiqueta |
 
-**O que ainda falta testar:**
+**Publicado sem testar** (não há previsão de teste por aqui; se você testar, conte o resultado):
 
 - **Com chip:** sinal, 4G, SMS e ligações. Nada disso foi testado.
 - **Instalação do zero** do teste 8, ou vindo direto do sistema da Samsung. A última instalação do zero foi a do teste 1, vindo de outra ROM com Android 7.
