@@ -4,8 +4,11 @@ A ROM traz 101 aplicativos e nenhum dos principais (interface, tela inicial, tec
 navegador) vem com código compilado. O Android os traduz enquanto rodam, o que pesa neste processador.
 
 `t285-velocidade.sh` roda uma vez, 2 minutos depois de ligar. Ele compila 11 aplicativos com o
-compilador do próprio Android (`cmd package compile -m speed`) e mede quanto três deles demoram para
-abrir, antes e depois. O resultado fica em `t285-velocidade.txt`, na memória interna.
+compilador do próprio Android (`cmd package compile -m speed`). O resultado fica em
+`t285-velocidade.txt`, na memória interna.
+
+Até o teste 8, ele também abria Configurações, navegador e Galeria três vezes cada, antes e depois, para
+medir o ganho. Numa instalação do zero, parecia que o tablet abria telas sozinho. A medição foi retirada.
 
 Para desfazer: crie a pasta `t285-velocidade-desfazer` na memória interna e reinicie.
 
