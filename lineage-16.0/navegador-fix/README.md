@@ -14,10 +14,14 @@ nunca roda e o processo da página aborta.
 
 **Na compilação completa:** patch 0040 de `device_samsung_gtexslte`. Ainda não compilado.
 
-## Atalho de fábrica que "não respondia"
+## Atalho de fábrica que não funciona (em aberto)
 
-Relatado em 01/01/2027. O atalho da barra de baixo aponta para o lugar certo (`org.lineageos.jelly/.MainActivity`, lido
-no `launcher.db-wal` do tablet), e é o mesmo alvo do atalho que o substituiu. Ele foi trocado em 28/12/2026 às 15:39,
-quando esta correção ainda não estava instalada. A causa mais provável é, portanto, o defeito acima, e não o atalho.
-Nenhuma mudança na tela inicial foi necessária. Falta confirmar em uma instalação do zero, pois a atualização preserva
-a tela inicial antiga.
+Em 01/01/2027, numa instalação do zero do teste 8, o atalho da barra de baixo voltou a falhar. A explicação anterior
+(defeito das páginas, já corrigido) não se sustenta. O que se sabe:
+
+- `APP_BROWSER` não resolve para nada, e o layout padrão cai na segunda opção, `http://www.example.com/`, que resolve
+  para `org.lineageos.jelly/.MainActivity`. O atalho de 28/12 tinha esse alvo, igual ao do atalho criado à mão, a menos
+  de `package=`;
+- nessa instalação, `t285-velocidade.sh` abria e encerrava o navegador à força. Não está provado que seja a causa.
+
+Falta o registro do sistema no momento do toque.
