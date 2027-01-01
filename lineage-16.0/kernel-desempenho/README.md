@@ -1,6 +1,7 @@
 # Performance kernel for the SM-T285 (Android 9)
 
-Made with AI help. **Not tested on a tablet yet.**
+Made with AI help. v4 boots on one SM-T285 with Wi-Fi, Bluetooth, modem, GPS, microphone and rear
+camera responding. Battery results are in `../bateria`.
 
 Patches 0074 to 0078 in `../patches/kernel_samsung_gtexslte`:
 
