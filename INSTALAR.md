@@ -31,8 +31,8 @@ Os testes desta tabela foram feitos com o kernel original. Com o kernel do teste
 
 **Defeitos conhecidos:**
 
-- Com a tela apagada e o Wi-Fi ligado, mas sem rede conhecida por perto, o tablet acordava a cada 2 segundos e gastava mais bateria. O teste 11 traz uma correção, **que não teve um teste longo no tablet**. Se notar gasto alto fora de casa, desligue o Wi-Fi.
-- Depois de ficar sem rede, o tablet pode demorar vários minutos para reconectar ao Wi-Fi sozinho. Isso aconteceu em um ensaio, e a causa não foi provada. Se não quiser esperar, abra as configurações de Wi-Fi e toque na sua rede.
+- Com a tela apagada e o Wi-Fi ligado, mas sem rede conhecida por perto, o tablet acordava a cada 2 segundos e gastava mais bateria. No teste 11, ele espera entre 1 e 16 minutos de uma busca para outra. A correção funcionou em duas reconexões no tablet, mas **não foi testada por muitas horas sem rede**. Se notar gasto alto fora de casa, desligue o Wi-Fi.
+- Por causa dessa espera, com a tela apagada o tablet pode demorar até uns 16 minutos para voltar ao Wi-Fi. Acenda a tela para ele procurar a rede na hora.
 - O atalho do navegador que vem na tela inicial já deixou de responder depois de uma instalação do zero, e a causa não foi provada. Se acontecer, abra o Navegador pela lista de aplicativos e arraste um atalho novo.
 
 **Não conte com este tablet para ligações de emergência.** O modem só foi testado sem chip.

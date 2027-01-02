@@ -30,7 +30,7 @@ Correções para o Android 9 (`lineage-16.0-v3`), testadas em um único **SM-T28
 
 **Publicado sem testar, e sem previsão de teste por aqui:** sinal, 4G, SMS e ligações com chip; instalação vindo direto do sistema da Samsung; alguns dias de uso contínuo; GPS em movimento.
 
-**Defeitos conhecidos:** com a tela apagada e o Wi-Fi ligado, mas sem rede conhecida por perto, o tablet acordava a cada 2 segundos e gastava mais bateria; [`wifi-espera`](lineage-16.0/wifi-espera) traz a correção, que não teve um teste longo. Depois de ficar sem rede, o tablet pode demorar vários minutos para reconectar sozinho; a causa não foi provada. O atalho do navegador já falhou uma vez depois de uma instalação do zero, e a causa não foi provada.
+**Defeitos conhecidos:** com a tela apagada e o Wi-Fi ligado, mas sem rede conhecida por perto, o tablet acordava a cada 2 segundos e gastava mais bateria; [`wifi-espera`](lineage-16.0/wifi-espera) traz a correção, que funcionou em duas reconexões, mas não foi testada por muitas horas sem rede. Com ela, o tablet pode demorar até uns 16 minutos para voltar ao Wi-Fi com a tela apagada. O atalho do navegador já falhou uma vez depois de uma instalação do zero, e a causa não foi provada.
 
 *In short: a study fork, made with AI help, that fixes Wi-Fi, browser, Bluetooth, video recording, GPS, battery use and RAM speed on the Android 9 port. The modem starts, but SIM, LTE, SMS and calls are untested, and so are several days of use.*
 
