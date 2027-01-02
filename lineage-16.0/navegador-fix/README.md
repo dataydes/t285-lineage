@@ -22,6 +22,5 @@ Em 01/01/2027, numa instalação do zero do teste 8, o atalho da barra de baixo 
 - `APP_BROWSER` não resolve para nada, e o layout padrão cai na segunda opção, `http://www.example.com/`, que resolve
   para `org.lineageos.jelly/.MainActivity`. O atalho de 28/12 tinha esse alvo, igual ao do atalho criado à mão, a menos
   de `package=`;
-- nessa instalação, `t285-velocidade.sh` abria e encerrava o navegador à força. Não está provado que seja a causa.
-
-Falta o registro do sistema no momento do toque.
+- depois disso, um toque por `input tap` no atalho de fábrica abriu o navegador. A investigação segue em
+  [`tela-inicial`](../tela-inicial).

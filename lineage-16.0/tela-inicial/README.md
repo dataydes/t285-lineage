@@ -2,9 +2,10 @@
 
 Feito com ajuda de IA. **Ainda não testado em um tablet.**
 
-Numa instalação do zero, o atalho do navegador na barra de baixo não reage ao toque, sem nenhum aviso. Um atalho criado à
-mão, na posição 5, funciona. A causa ainda não é conhecida. As diferenças entre os dois são o `package=` no intent, que
-vem de `getLaunchIntentForPackage`, e a posição (3 no de fábrica).
+Numa instalação do zero, o atalho do navegador na barra de baixo não reagiu ao dedo, sem nenhum aviso. Um atalho criado à
+mão, na posição 5, funciona. A causa ainda não é conhecida, e **o atalho em si é válido**: tocado por `input tap` no mesmo
+sistema, abriu o navegador nas duas vezes. No horário da reclamação, o registro não mostra nenhuma abertura pedida pela
+tela inicial. Falta saber se o toque do dedo chega ao Android na posição 3.
 
 `hotseat.py` muda só `res/xml/dw_phone_hotseat.xml` do Trebuchet: o atalho passa a citar
 `org.lineageos.jelly/.MainActivity` e vai para a posição 5, como o que funcionou.
