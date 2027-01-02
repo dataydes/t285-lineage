@@ -1,6 +1,7 @@
 # Battery with the screen off
 
-Made with AI help. The kernel v4 of `../kernel-desempenho` was measured once, for 391 s. A longer run is still missing.
+Made with AI help. The kernel v4 of `../kernel-desempenho` was measured for 391 s and then for a whole
+night, on one tablet.
 
 Baseline, original kernel, from the discharge history that Android keeps (64 steps of 1%, screen off, before the
 remote test agent was installed): 16.3 minutes per 1%, or 3.7% per hour, about 147 mA on average for 4000 mAh.
@@ -11,8 +12,13 @@ failures, 31 mAh, 111 mA on average. One run only.
 
 Kernel v4, same conditions, 391 s (cut short when the screen was turned on): asleep 380 s (97%), 3 suspends and 1
 failure, 2 mAh, about 18 mA on average. The counter has steps of 1 mAh, so read it as 9 to 28 mA. One run only.
-`wlan_sc2331_lock` and `sipc-smsg` were held for 4 s and 2 s, against 157 s and 168 s in 1005 s before. Whether an alarm
-wakes the tablet on time was not measured.
+`wlan_sc2331_lock` and `sipc-smsg` were held for 4 s and 2 s, against 157 s and 168 s in 1005 s before.
+
+Kernel v4, one night, clean teste 8, unplugged, Wi-Fi on, no SIM card, 24,934 s: asleep 23,149 s (92%), 665 suspends and
+38 failures, 199 mAh, 29 mA on average (0.7% per hour), from 97% to 92%. No crash. Two alarms went off 29 and 30 ms
+late. From 23:25 to 00:25 the tablet woke up every 2 to 4 seconds and used about 42 mAh in that hour. Repeated Wi-Fi scans
+(`WifiConnectivityManager Restart Scan`) are the likely cause, not proven. The original kernel was only measured for 17
+minutes, so the two averages are not a controlled comparison.
 
 Cause: any aborted suspend ran the late_resume handlers with the screen off. They powered the panel on and sent a
 command to the Wi-Fi chip, whose wakelock (about 0.5 s) aborted the next suspend. Patches 0077 and 0078 fix it.

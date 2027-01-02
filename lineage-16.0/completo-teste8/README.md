@@ -10,7 +10,9 @@ Made with AI help. teste 7 plus:
 
 These pieces ran on the tablet one by one, on top of teste 7. The whole ZIP was
 then installed over teste 7 without a wipe (2027-01-01): it boots, the modem and GPS services run, and there were no new
-crashes in the first minutes. Still to check: a video with voice, a GPS position on this version, a clean install and a SIM.
+crashes in the first minutes. The same day, video with sound on both cameras, wired and Bluetooth
+headphones and a GPS position passed, and the IMEI matches the label. Still to check: a SIM (signal, LTE, SMS, calls),
+and several days of use. A clean install was done later, with the v4 kernel, and it boots.
 The kernel is still the one of the v3 release. No test-only access (SMB, remote agent) is included.
 
     edit8.sh <copy of the teste 7 system.img> <build.prop> <system directory of the modem ZIP> <system directory of the GPS ZIP>

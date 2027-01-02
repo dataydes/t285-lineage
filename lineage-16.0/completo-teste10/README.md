@@ -8,5 +8,5 @@ The v4 kernel ran for a night on a clean teste 8. **This ZIP as a whole has not 
     ../wifi-teste1/pack.py <teste 8 system.img> <new system.img> <teste 8 ZIP> <output ZIP> <build.prop> "teste 10" <boot.img v4>
 
 Known issues: for about an hour of that night the tablet woke up every 2 to 4 seconds, probably because of repeated Wi-Fi
-scans (`WifiConnectivityManager Restart Scan`). The factory browser icon did not respond once, right after a new
+scans (`WifiConnectivityManager Restart Scan`). The factory browser icon did not respond after a clean
 installation, and worked later. Neither cause is proven.

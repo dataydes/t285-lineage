@@ -6,13 +6,33 @@ Arquivo: `lineage-16.0-v3-gtexslte-teste10.zip` (439.357.741 bytes), na página 
 
 ## Antes de decidir
 
-**Só para o SM-T285 (`gtexslte`).** Confira o modelo na etiqueta traseira. **O ZIP não verifica o modelo**, então não vai impedir você de instalá-lo no aparelho errado. Não use no SM-T280 (só Wi-Fi) nem no SM-T285YD.
+**Só para o SM-T285 (`gtexslte`).** Confira o modelo na etiqueta traseira. O SM-T285M, a versão latino-americana, também serve e é o modelo em que tudo foi testado. Depois de instalado, o Android mostra "SM-T285" nos dois casos, então vale o que está na etiqueta. **O ZIP não verifica o modelo**, então não vai impedir você de instalá-lo no aparelho errado. Não use no SM-T280 (só Wi-Fi) nem no SM-T285YD.
 
-**O que foi testado:** um único tablet, um SM-T285M (América Latina, banda base `T285MUBU0ARA1`) com TWRP 3.0.2-1. **O pacote do teste 10 ainda não foi instalado.** Ele junta ao teste 8 um kernel modificado e um ajuste no script que compila os aplicativos. O teste 8 entrou como atualização do teste 7, sem Wipe, e depois do zero (nesse caso, com o kernel que está no teste 10); nos dois casos iniciou sem travamentos. A posição do GPS foi obtida com o mesmo programa, ainda sobre o teste 7. Instalar vindo direto do sistema da Samsung, ainda não foi testado.
+**O que foi testado:** um único tablet, um SM-T285M (América Latina, banda base `T285MUBU0ARA1`) com TWRP 3.0.2-1, nos dias 1 e 2 de janeiro de 2027. **O pacote do teste 10 ainda não foi instalado.** Ele é o teste 8 com um kernel modificado e um ajuste no script que compila os aplicativos. O teste 8 entrou como atualização do teste 7, sem Wipe, e depois do zero, já com esse kernel; nos dois casos iniciou sem travamentos.
 
-| Funciona | Não testado |
+| Aprovado no teste 8 | Detalhe |
 |---|---|
-| Wi-Fi, navegador, Bluetooth, som, fotos e vídeo com as duas câmeras, GPS parado a céu aberto, F-Droid | **Chip (SIM), sinal, 4G, ligações e SMS**; som dos vídeos com voz; GPS em movimento; fone de ouvido com fio |
+| Vídeo | som e imagem nas duas câmeras; o primeiro segundo pode sair mudo |
+| Fones | com fio e Bluetooth |
+| Wi-Fi e navegador | conectam e abrem páginas |
+| GPS | posição em cerca de 3 minutos, precisão média de 11 metros, a céu aberto |
+| Modem, sem chip | inicia e enxerga a rede; o IMEI continua igual ao da etiqueta |
+
+Os testes desta tabela foram feitos com o kernel original. Com o kernel do teste 10, o tablet passou uma noite ligado sem travar.
+
+**Bateria:** nessa noite, com a tela apagada, sem chip e com o Wi-Fi ligado, o tablet dormiu 92% do tempo e foi de 97% a 92% em quase 7 horas.
+
+**Publicado sem testar** (não há previsão de teste por aqui; se você testar, conte o resultado):
+
+- **Com chip:** sinal, 4G, SMS e ligações. Nada disso foi testado.
+- **Instalação vindo direto do sistema da Samsung.**
+- **Uso contínuo** por alguns dias.
+- GPS em movimento.
+
+**Defeitos conhecidos**, de causa ainda não provada:
+
+- Com a tela apagada, o tablet pode passar um tempo acordando a cada poucos segundos. Aconteceu por cerca de uma hora naquela noite.
+- O atalho do navegador que vem na tela inicial já deixou de responder depois de uma instalação do zero. Se acontecer, abra o Navegador pela lista de aplicativos e arraste um atalho novo.
 
 **Não conte com este tablet para ligações de emergência.** O modem só foi testado sem chip.
 
@@ -93,4 +113,4 @@ A base é o LineageOS 16.0 v3 de [Simi4/t285-lineage](https://github.com/Simi4/t
 
 ---
 
-**English summary.** Install at your own risk; this is a study project made with AI help, tested on a single SM-T285M. SM-T285 (`gtexslte`) only, and the ZIP does **not** check the model. GPS works outdoors. SIM, LTE, SMS and calls are untested: do not rely on it for emergency calls. In TWRP: back up Boot, System, Data, EFS, Modem and NV; then flash the ZIP. Do a factory reset first unless you are updating from teste 1–9. SHA-256: `936aa4760a042293821e595a77402f249aaf7450e1c52b1c0ca7c114252f7134`.
+**English summary.** Install at your own risk; this is a study project made with AI help, tested on a single SM-T285M. SM-T285 (`gtexslte`) only, and the ZIP does **not** check the model. This exact ZIP has not been installed yet: it is teste 8, which was, plus a modified kernel that ran for one night. Video with sound, wired and Bluetooth headphones, Wi-Fi and outdoor GPS passed on teste 8, and the IMEI is unchanged. Still untested: anything with a SIM (signal, LTE, SMS, calls), installing straight from Samsung firmware, and several days of use. Do not rely on it for emergency calls. In TWRP: back up Boot, System, Data, EFS, Modem and NV; then flash the ZIP. Do a factory reset first unless you are updating from teste 1–9. SHA-256: `936aa4760a042293821e595a77402f249aaf7450e1c52b1c0ca7c114252f7134`.
