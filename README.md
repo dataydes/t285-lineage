@@ -9,9 +9,9 @@ Todos podem ajudar, mesmo sem experiência com firmware: a inteligência artific
 
 *Our goal is to reduce electronics obsolescence. Anyone can help improve and modernize older devices, using AI as a helper.*
 
-## O que este fork acrescenta (até o teste 9)
+## O que este fork acrescenta (até o teste 10)
 
-Correções para o Android 9 (`lineage-16.0-v3`), testadas em um único **SM-T285M**, onde o pacote completo do teste 8 foi instalado por cima do teste 7 e também do zero, e iniciou sem travamentos. O teste 9 muda só o script de velocidade e ainda não foi instalado. O kernel continua sendo o original do autor.
+Correções para o Android 9 (`lineage-16.0-v3`), testadas em um único **SM-T285M**, onde o pacote completo do teste 8 foi instalado por cima do teste 7 e também do zero, e iniciou sem travamentos. O teste 10 junta a ele um kernel modificado, que rodou uma noite nesse tablet, e um ajuste no script de velocidade. **O pacote do teste 10 ainda não foi instalado.**
 
 **Para instalar ou atualizar, siga o [passo a passo](INSTALAR.md), por sua conta e risco.**
 
@@ -24,14 +24,15 @@ Correções para o Android 9 (`lineage-16.0-v3`), testadas em um único **SM-T28
 | GPS | acha a posição só com satélites, sem internet | [`gps`](lineage-16.0/gps) |
 | Modem | o Android conversa com o modem e enxerga a rede; **testado só sem chip** | [`modem`](lineage-16.0/modem) |
 | Velocidade | a memória RAM fica na velocidade máxima com a tela ligada | [`ram-rapida`](lineage-16.0/ram-rapida), [`velocidade`](lineage-16.0/velocidade) |
+| Bateria | com a tela apagada, o tablet dormiu 92% do tempo e gastou 29 mA em média, numa noite de quase 7 horas; com o kernel original foram 35% e 111 mA, mas em só 17 minutos | [`kernel-desempenho`](lineage-16.0/kernel-desempenho), [`bateria`](lineage-16.0/bateria) |
 | Sistema enxuto | ZIP separado que desativa aplicativos dispensáveis em 1,5 GB, e dá para desfazer | [`enxuto`](lineage-16.0/enxuto) |
 | Loja | F-Droid incluído no pacote | [`completo-teste5`](lineage-16.0/completo-teste5) |
 
 **Não testados:** chip (SIM), sinal, 4G, SMS e ligações; GPS em movimento; fone de ouvido com fio.
 
-O branch [`feat/android9-kernel-desempenho`](../../tree/feat/android9-kernel-desempenho) traz um kernel modificado que **nunca foi iniciado em um tablet**. Não o instale sem um backup do kernel atual.
+**Defeitos conhecidos:** o tablet pode passar um tempo acordando a cada poucos segundos com a tela apagada, e o atalho do navegador já falhou uma vez logo após uma instalação do zero. As causas não foram provadas.
 
-*In short: a study fork, made with AI help, that fixes Wi-Fi, browser, Bluetooth, video recording, GPS and RAM speed on the Android 9 port. The modem starts, but SIM, LTE, SMS and calls are untested.*
+*In short: a study fork, made with AI help, that fixes Wi-Fi, browser, Bluetooth, video recording, GPS, battery use and RAM speed on the Android 9 port. The modem starts, but SIM, LTE, SMS and calls are untested.*
 
 # LineageOS 14.1 (Android 7.1.2) for the Galaxy Tab A 7.0 LTE 2016 — SM-T285 (`gtexslte`)
 

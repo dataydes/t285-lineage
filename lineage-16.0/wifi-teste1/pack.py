@@ -3,6 +3,7 @@
 import sys, zipfile, brotli
 orig_img, new_img, src_zip, dst_zip, build_prop = sys.argv[1:6]
 label = sys.argv[6] if len(sys.argv) > 6 else "teste 7"
+boot = sys.argv[7] if len(sys.argv) > 7 else None  # another kernel
 BS = 4096
 z = zipfile.ZipFile(src_zip)
 L = z.read("system.transfer.list").decode().split("\n")
@@ -48,6 +49,7 @@ with zipfile.ZipFile(dst_zip, "w") as o:
                 f.write(c.finish())
         elif zi.filename == "system.transfer.list": o.writestr(ni, tl)
         elif zi.filename == "system/build.prop": o.writestr(ni, open(build_prop, "rb").read())
+        elif zi.filename == "boot.img" and boot: o.writestr(ni, open(boot, "rb").read())
         elif zi.filename.endswith("updater-script"):
             s = z.read(zi).decode()
             if s.startswith('ui_print("dataydes:'): s = s.split("\n", 1)[1]
