@@ -1,0 +1,36 @@
+From e0691687204e93814357c1b39d5cd2a4bdda9c64 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 2 Jan 2027 09:00:03 +0000
+Subject: [PATCH] WifiConnectivityManager: do not retry PNO when it is not
+ supported
+
+With the screen off and no Wi-Fi connection, a device without PNO woke up
+every 2 seconds until deep doze.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01TucBds5fhDZiu5yrMK3tjD
+---
+ .../com/android/server/wifi/WifiConnectivityManager.java   | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/service/java/com/android/server/wifi/WifiConnectivityManager.java b/service/java/com/android/server/wifi/WifiConnectivityManager.java
+index 2421561..1a8f4d9 100644
+--- a/service/java/com/android/server/wifi/WifiConnectivityManager.java
++++ b/service/java/com/android/server/wifi/WifiConnectivityManager.java
+@@ -468,6 +468,13 @@ public class WifiConnectivityManager {
+             localLog("PnoScanListener onFailure:"
+                     + " reason: " + reason + " description: " + description);
+ 
++            // The driver has no PNO support, so a retry can only fail again. Each retry is a wakeup
++            // alarm, and startConnectivityScan() resets mScanRestartCount, so the limit below never
++            // stops them. The watchdog timer still scans every WATCHDOG_INTERVAL_MS.
++            if (reason == WifiScanner.REASON_INVALID_REQUEST) {
++                return;
++            }
++
+             // reschedule the scan
+             if (mScanRestartCount++ < MAX_SCAN_RESTART_ALLOWED) {
+                 scheduleDelayedConnectivityScan(RESTART_SCAN_DELAY_MS);
+-- 
+2.43.0
+
