@@ -1,0 +1,100 @@
+From aaf3d691c3884d3b1cf50f0339fe54ec07ea42c5 Mon Sep 17 00:00:00 2001
+From: dataydes <2475990+dataydes@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 22:21:29 +0000
+Subject: [PATCH] sprdfb: leave the panel power to fb_blank() only
+
+early_suspend and late_resume now follow the framebuffer from a workqueue, so
+the panel hooks were redundant and could run late: turning the screen back on
+while the handlers were still running powered the panel off again.
+
+Also drop CONFIG_FB_EARLYSUSPEND. Android 9 never answers its request to stop
+drawing, so every early_suspend waited one full second for nothing, awake.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01TucBds5fhDZiu5yrMK3tjD
+---
+ arch/arm/configs/gtexslte_defconfig |  4 +--
+ drivers/video/sprdfb/sprdfb_main.c  | 45 ++++-------------------------
+ 2 files changed, 8 insertions(+), 41 deletions(-)
+
+diff --git a/arch/arm/configs/gtexslte_defconfig b/arch/arm/configs/gtexslte_defconfig
+index 848badee..fd900170 100644
+--- a/arch/arm/configs/gtexslte_defconfig
++++ b/arch/arm/configs/gtexslte_defconfig
+@@ -664,8 +664,8 @@ CONFIG_WAKELOCK=y
+ CONFIG_WAKELOCK_STAT=y
+ CONFIG_USER_WAKELOCK=y
+ CONFIG_EARLYSUSPEND=y
+-# CONFIG_NO_USER_SPACE_SCREEN_ACCESS_CONTROL is not set
+-CONFIG_FB_EARLYSUSPEND=y
++CONFIG_NO_USER_SPACE_SCREEN_ACCESS_CONTROL=y
++# CONFIG_FB_EARLYSUSPEND is not set
+ CONFIG_PM_SLEEP=y
+ CONFIG_PM_SLEEP_SMP=y
+ # CONFIG_PM_AUTOSLEEP is not set
+diff --git a/drivers/video/sprdfb/sprdfb_main.c b/drivers/video/sprdfb/sprdfb_main.c
+index dcd2f44a..78dbea8a 100644
+--- a/drivers/video/sprdfb/sprdfb_main.c
++++ b/drivers/video/sprdfb/sprdfb_main.c
+@@ -639,38 +639,12 @@ static int sprdfb_blank(int blank, struct fb_info *info)
+ 	return 0;
+ }
+ 
+-#ifdef CONFIG_HAS_EARLYSUSPEND
+-static void sprdfb_early_suspend (struct early_suspend* es)
+-{
+-	struct sprdfb_device *dev = container_of(es, struct sprdfb_device, early_suspend);
+-	struct fb_info *fb = dev->fb;
+-	pr_debug("sprdfb: [%s]\n",__FUNCTION__);
+-	
+-	fb_set_suspend(fb, FBINFO_STATE_SUSPENDED);
+-
+-	if (!lock_fb_info(fb))
+-		return ;
+-
+-	sprdfb_power(dev, 0);
+-	unlock_fb_info(fb);
+-}
+-
+-static void sprdfb_late_resume (struct early_suspend* es)
+-{
+-	struct sprdfb_device *dev = container_of(es, struct sprdfb_device, early_suspend);
+-	struct fb_info *fb = dev->fb;
+-	pr_debug("sprdfb: [%s]\n",__FUNCTION__);
+-
+-	if (!lock_fb_info(fb))
+-		return ;
+-
+-	sprdfb_power(dev, 1);
+-	unlock_fb_info(fb);
+-
+-	fb_set_suspend(fb, FBINFO_STATE_RUNNING);
+-}
+-
+-#else
++/*
++ * No early_suspend hooks: fb_blank() owns the power of the panel, and
++ * early_suspend and late_resume follow it from a workqueue. A late hook would
++ * turn the panel off or on against what the user has just asked for.
++ */
++#ifndef CONFIG_HAS_EARLYSUSPEND
+ 
+ static int sprdfb_suspend(struct platform_device *pdev,pm_message_t state)
+ {
+@@ -944,13 +918,6 @@ static int sprdfb_probe(struct platform_device *pdev)
+ 	sprdfb_create_sysfs(dev);
+ 	dev->ctrl->init(dev);
+ 
+-#ifdef CONFIG_HAS_EARLYSUSPEND
+-	dev->early_suspend.suspend = sprdfb_early_suspend;
+-	dev->early_suspend.resume  = sprdfb_late_resume;
+-	dev->early_suspend.level   = EARLY_SUSPEND_LEVEL_DISABLE_FB;
+-	register_early_suspend(&dev->early_suspend);
+-#endif
+-
+ #ifdef CONFIG_FB_ESD_SUPPORT
+ 	pr_debug("[LCD] sprdfb: Init ESD work queue!\n");
+ 	INIT_DELAYED_WORK(&dev->ESD_work, ESD_work_func);
+-- 
+2.43.0
+

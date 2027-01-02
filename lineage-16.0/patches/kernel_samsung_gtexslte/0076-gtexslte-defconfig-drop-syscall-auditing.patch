@@ -1,0 +1,30 @@
+From facf0f893133c28220f0e5755f58c95b1b7316f6 Mon Sep 17 00:00:00 2001
+From: dataydes <2475990+dataydes@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 20:18:41 +0000
+Subject: [PATCH 76/76] gtexslte: defconfig: drop syscall auditing
+
+logd turns auditing on, and with AUDITSYSCALL every system call of the tasks
+started after that takes the slow entry path. SELinux denials are still logged
+through CONFIG_AUDIT.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01TucBdrU5Z47xm6RktpeLKN
+---
+ arch/arm/configs/gtexslte_defconfig | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/arch/arm/configs/gtexslte_defconfig b/arch/arm/configs/gtexslte_defconfig
+index 971b30dc..848badee 100644
+--- a/arch/arm/configs/gtexslte_defconfig
++++ b/arch/arm/configs/gtexslte_defconfig
+@@ -50,6 +50,7 @@ CONFIG_SYSVIPC_SYSCTL=y
+ # CONFIG_POSIX_MQUEUE is not set
+ # CONFIG_FHANDLE is not set
+ CONFIG_AUDIT=y
++# CONFIG_AUDITSYSCALL is not set
+ # CONFIG_AUDIT_LOGINUID_IMMUTABLE is not set
+ CONFIG_HAVE_GENERIC_HARDIRQS=y
+ 
+-- 
+2.43.0
+

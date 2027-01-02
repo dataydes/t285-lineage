@@ -1,0 +1,182 @@
+From 8b1d72828f2cb1ca45f2ec875a706c42c9ba8938 Mon Sep 17 00:00:00 2001
+From: dataydes <2475990+dataydes@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 09:07:30 +0000
+Subject: [PATCH] PM: earlysuspend: follow the screen instead of failed
+ suspends
+
+earlysuspend_resume_direct() ran the late_resume handlers after every suspend,
+even when it had failed and with the screen off. Those handlers power the panel
+on and send a command to the Wi-Fi chip, which takes wlan_sc2331_lock for about
+half a second. Then Android wrote "mem" again, early_suspend sent another Wi-Fi
+command, and the new wakelock aborted the next suspend. An SM-T285 counted 28
+failed suspends and one good one in 15 minutes with the screen off.
+
+Ask for late_resume when the framebuffer is unblanked, and ignore "mem" while
+the screen is on: Android repeats it. Also stop logging repeated requests.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01TucBdrU5Z47xm6RktpeLKN
+---
+ include/linux/earlysuspend.h |  2 --
+ kernel/power/earlysuspend.c  | 70 ++++++++++++++++++++++--------------
+ kernel/power/wakelock.c      | 10 ------
+ 3 files changed, 43 insertions(+), 39 deletions(-)
+
+diff --git a/include/linux/earlysuspend.h b/include/linux/earlysuspend.h
+index 4f1c07ef..8343b817 100644
+--- a/include/linux/earlysuspend.h
++++ b/include/linux/earlysuspend.h
+@@ -47,11 +47,9 @@ struct early_suspend {
+ #ifdef CONFIG_HAS_EARLYSUSPEND
+ void register_early_suspend(struct early_suspend *handler);
+ void unregister_early_suspend(struct early_suspend *handler);
+-void earlysuspend_resume_direct(void);
+ #else
+ #define register_early_suspend(handler) do { } while (0)
+ #define unregister_early_suspend(handler) do { } while (0)
+-#define earlysuspend_resume_direct() do { } while (0)
+ #endif
+ 
+ #endif
+diff --git a/kernel/power/earlysuspend.c b/kernel/power/earlysuspend.c
+index 4816ef93..c45d21a6 100644
+--- a/kernel/power/earlysuspend.c
++++ b/kernel/power/earlysuspend.c
+@@ -14,8 +14,10 @@
+  */
+ 
+ #include <linux/earlysuspend.h>
++#include <linux/fb.h>
+ #include <linux/module.h>
+ #include <linux/mutex.h>
++#include <linux/notifier.h>
+ #include <linux/rtc.h>
+ #include <linux/syscalls.h> /* sys_sync */
+ #include <linux/wakelock.h>
+@@ -44,6 +46,7 @@ enum {
+ 	SUSPEND_REQUESTED_AND_SUSPENDED = SUSPEND_REQUESTED | SUSPENDED,
+ };
+ static int state;
++static bool screen_on = true;
+ 
+ void register_early_suspend(struct early_suspend *handler)
+ {
+@@ -159,7 +162,19 @@ void request_suspend_state(suspend_state_t new_state)
+ 
+ 	spin_lock_irqsave(&state_lock, irqflags);
+ 	old_sleep = state & SUSPEND_REQUESTED;
+-	if (debug_mask & DEBUG_USER_STATE) {
++#ifdef CONFIG_FB
++	/*
++	 * Android 9 writes "mem" about ten times a second for as long as it
++	 * holds no wakelock of its own, even with the screen on. It tries
++	 * again, so ignore it until the screen is off.
++	 */
++	if (new_state != PM_SUSPEND_ON && screen_on) {
++		spin_unlock_irqrestore(&state_lock, irqflags);
++		return;
++	}
++#endif
++	if ((debug_mask & DEBUG_USER_STATE) &&
++	    new_state != requested_suspend_state) {
+ 		struct timespec ts;
+ 		struct rtc_time tm;
+ 		getnstimeofday(&ts);
+@@ -189,39 +204,40 @@ suspend_state_t get_suspend_state(void)
+ 	return requested_suspend_state;
+ }
+ 
+-/**
+- * earlysuspend_resume_direct - run late_resume handlers on kernel resume
+- *
+- * The late_resume handlers are normally only run when userspace writes
+- * "on" to /sys/power/state. Modern Android no longer does this, leaving
+- * early-suspended devices (touch controller, panel) permanently off after
+- * the first system suspend. Call this from the suspend work after
+- * pm_suspend returns, and on the suspend-abort path.
++#ifdef CONFIG_FB
++/*
++ * Modern Android never writes "on" to /sys/power/state, so the late_resume
++ * handlers would never run. Ask for them when the screen comes on.
+  *
+- * Runs the handlers synchronously, bypassing the request state machine
+- * (which can deadlock against concurrent "mem" writes from autosuspend).
++ * This only queues work: the notifier runs with the framebuffer locked and
++ * the handler of the display takes the same lock.
+  */
+-void earlysuspend_resume_direct(void)
++static int earlysuspend_fb_notify(struct notifier_block *nb,
++				  unsigned long event, void *data)
+ {
+-	struct early_suspend *pos;
++	struct fb_event *evdata = data;
+ 	unsigned long irqflags;
+-	bool do_resume = false;
++	bool on;
+ 
+-	mutex_lock(&early_suspend_lock);
++	if (event != FB_EVENT_BLANK || !evdata || !evdata->data)
++		return NOTIFY_DONE;
++
++	on = *(int *)evdata->data == FB_BLANK_UNBLANK;
+ 	spin_lock_irqsave(&state_lock, irqflags);
+-	if (state & SUSPENDED) {
+-		state &= ~(SUSPEND_REQUESTED | SUSPENDED);
+-		do_resume = true;
+-	}
++	screen_on = on;
+ 	spin_unlock_irqrestore(&state_lock, irqflags);
++	if (on)
++		request_suspend_state(PM_SUSPEND_ON);
++	return NOTIFY_OK;
++}
+ 
+-	if (do_resume) {
+-		list_for_each_entry_reverse(pos, &early_suspend_handlers, link) {
+-			if (pos->resume != NULL)
+-				pos->resume(pos);
+-		}
+-	}
++static struct notifier_block earlysuspend_fb_nb = {
++	.notifier_call = earlysuspend_fb_notify,
++};
+ 
+-	mutex_unlock(&early_suspend_lock);
++static int __init earlysuspend_fb_init(void)
++{
++	return fb_register_client(&earlysuspend_fb_nb);
+ }
+-EXPORT_SYMBOL(earlysuspend_resume_direct);
++late_initcall(earlysuspend_fb_init);
++#endif
+diff --git a/kernel/power/wakelock.c b/kernel/power/wakelock.c
+index 3451e336..8389fa87 100644
+--- a/kernel/power/wakelock.c
++++ b/kernel/power/wakelock.c
+@@ -341,11 +341,6 @@ static void suspend(struct work_struct *work)
+ 	if (has_wake_lock(WAKE_LOCK_SUSPEND)) {
+ 		if (debug_mask & DEBUG_SUSPEND)
+ 			pr_info("suspend: abort suspend\n");
+-#ifdef CONFIG_HAS_EARLYSUSPEND
+-		/* Suspend wakelocks are held: the system is effectively awake,
+-		 * so early-suspended devices must be resumed. */
+-		earlysuspend_resume_direct();
+-#endif
+ 		return;
+ 	}
+ 
+@@ -355,11 +350,6 @@ static void suspend(struct work_struct *work)
+ 		pr_info("suspend: enter suspend\n");
+ 	getnstimeofday(&ts_entry);
+ 	ret = pm_suspend(requested_suspend_state);
+-#ifdef CONFIG_HAS_EARLYSUSPEND
+-	/* Run late_resume handlers (touch controller, panel, ...) on wake.
+-	 * Userspace no longer writes "on" to /sys/power/state on resume. */
+-	earlysuspend_resume_direct();
+-#endif
+ 	getnstimeofday(&ts_exit);
+ 
+ 	if (debug_mask & DEBUG_EXIT_SUSPEND) {
+-- 
+2.43.0
+
