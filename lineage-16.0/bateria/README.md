@@ -16,8 +16,10 @@ failure, 2 mAh, about 18 mA on average. The counter has steps of 1 mAh, so read 
 
 Kernel v4, one night, clean teste 8, unplugged, Wi-Fi on, no SIM card, 24,934 s: asleep 23,149 s (92%), 665 suspends and
 38 failures, 199 mAh, 29 mA on average (0.7% per hour), from 97% to 92%. No crash. Two alarms went off 29 and 30 ms
-late. From 23:25 to 00:25 the tablet woke up every 2 to 4 seconds and used about 42 mAh in that hour. Repeated Wi-Fi scans
-(`WifiConnectivityManager Restart Scan`) are the likely cause, not proven. The original kernel was only measured for 17
+late. From 23:25 to 00:25 the tablet woke up every 2 to 4 seconds and used about 42 mAh in that hour. Cause, from the
+system logs: Wi-Fi dropped at 23:16 and 23:51 (driver reason 196, unexplained). While disconnected with the screen off,
+Android asks for a PNO scan, which this driver does not support, and `WifiConnectivityManager` retries it every 2 s. Only
+its 20-minute watchdog reconnects. The original kernel was only measured for 17
 minutes, so the two averages are not a controlled comparison.
 
 Cause: any aborted suspend ran the late_resume handlers with the screen off. They powered the panel on and sent a

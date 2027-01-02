@@ -29,10 +29,10 @@ Os testes desta tabela foram feitos com o kernel original. Com o kernel do teste
 - **Uso contínuo** por alguns dias.
 - GPS em movimento.
 
-**Defeitos conhecidos**, de causa ainda não provada:
+**Defeitos conhecidos:**
 
-- Com a tela apagada, o tablet pode passar um tempo acordando a cada poucos segundos. Aconteceu por cerca de uma hora naquela noite.
-- O atalho do navegador que vem na tela inicial já deixou de responder depois de uma instalação do zero. Se acontecer, abra o Navegador pela lista de aplicativos e arraste um atalho novo.
+- Com a tela apagada e o Wi-Fi ligado, mas sem rede conhecida por perto, o tablet acorda a cada 2 segundos e gasta mais bateria. Aconteceu por quase uma hora naquela noite, quando o Wi-Fi caiu, e a reconexão levou 20 e 35 minutos. Para evitar isso fora de casa, desligue o Wi-Fi.
+- O atalho do navegador que vem na tela inicial já deixou de responder depois de uma instalação do zero, e a causa não foi provada. Se acontecer, abra o Navegador pela lista de aplicativos e arraste um atalho novo.
 
 **Não conte com este tablet para ligações de emergência.** O modem só foi testado sem chip.
 

@@ -30,7 +30,7 @@ Correções para o Android 9 (`lineage-16.0-v3`), testadas em um único **SM-T28
 
 **Publicado sem testar, e sem previsão de teste por aqui:** sinal, 4G, SMS e ligações com chip; instalação vindo direto do sistema da Samsung; alguns dias de uso contínuo; GPS em movimento.
 
-**Defeitos conhecidos:** o tablet pode passar um tempo acordando a cada poucos segundos com a tela apagada, e o atalho do navegador já falhou uma vez depois de uma instalação do zero. As causas não foram provadas.
+**Defeitos conhecidos:** com a tela apagada e o Wi-Fi ligado, mas sem rede conhecida por perto, o tablet acorda a cada 2 segundos e gasta mais bateria. O atalho do navegador já falhou uma vez depois de uma instalação do zero, e a causa não foi provada.
 
 *In short: a study fork, made with AI help, that fixes Wi-Fi, browser, Bluetooth, video recording, GPS, battery use and RAM speed on the Android 9 port. The modem starts, but SIM, LTE, SMS and calls are untested, and so are several days of use.*
 
