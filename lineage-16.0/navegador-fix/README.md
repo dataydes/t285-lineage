@@ -14,13 +14,8 @@ nunca roda e o processo da página aborta.
 
 **Na compilação completa:** patch 0040 de `device_samsung_gtexslte`. Ainda não compilado.
 
-## Atalho de fábrica que não funciona (em aberto)
+## Atalho de fábrica
 
-Em 01/01/2027, numa instalação do zero do teste 8, o atalho da barra de baixo voltou a falhar. A explicação anterior
-(defeito das páginas, já corrigido) não se sustenta. O que se sabe:
-
-- `APP_BROWSER` não resolve para nada, e o layout padrão cai na segunda opção, `http://www.example.com/`, que resolve
-  para `org.lineageos.jelly/.MainActivity`. O atalho de 28/12 tinha esse alvo, igual ao do atalho criado à mão, a menos
-  de `package=`;
-- depois disso, um toque por `input tap` no atalho de fábrica abriu o navegador. A investigação segue em
-  [`tela-inicial`](../tela-inicial).
+Em 01/01/2027, logo depois de uma instalação do zero do teste 8, o atalho da barra de baixo não reagiu ao toque. Horas
+depois, no mesmo sistema e sem reiniciar, abriu com o dedo e por `input tap`. A causa não foi provada. Nada foi mudado no
+atalho. Se voltar a falhar, é preciso o registro do sistema no momento do toque.

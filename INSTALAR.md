@@ -1,14 +1,14 @@
-# Instalar ou atualizar o Android 9 (teste 8) no Galaxy Tab A 7.0 LTE
+# Instalar ou atualizar o Android 9 (teste 9) no Galaxy Tab A 7.0 LTE
 
 > 🛑 **Por sua conta e risco.** Instalar um sistema alternativo pode apagar seus dados, anular a garantia (Knox) e até inutilizar o tablet. Este é um projeto de estudo, feito com ajuda de IA, sem garantia nem suporte. Se você depende do tablet, não instale.
 
-Arquivo: `lineage-16.0-v3-gtexslte-wifi-teste8.zip` (439.461.001 bytes), na página de [Releases](../../releases).
+Arquivo: `lineage-16.0-v3-gtexslte-wifi-teste9.zip` (439.461.502 bytes), na página de [Releases](../../releases).
 
 ## Antes de decidir
 
 **Só para o SM-T285 (`gtexslte`).** Confira o modelo na etiqueta traseira. **O ZIP não verifica o modelo**, então não vai impedir você de instalá-lo no aparelho errado. Não use no SM-T280 (só Wi-Fi) nem no SM-T285YD.
 
-**O que foi testado:** um único tablet, um SM-T285M (América Latina, banda base `T285MUBU0ARA1`) com TWRP 3.0.2-1. O teste 8 entrou como atualização do teste 7, sem Wipe, e iniciou sem travamentos. A posição do GPS foi obtida com o mesmo programa, ainda sobre o teste 7. A instalação do zero foi feita com o teste 1, vindo de outra ROM com Android 7. Instalar o teste 7 ou o 8 do zero, ou vindo direto do sistema da Samsung, ainda não foi testado.
+**O que foi testado:** um único tablet, um SM-T285M (América Latina, banda base `T285MUBU0ARA1`) com TWRP 3.0.2-1. O teste 9 muda só o script que compila os aplicativos e ainda não foi instalado. O teste 8 entrou como atualização do teste 7, sem Wipe, e depois do zero (com um kernel experimental que não está neste pacote); nos dois casos iniciou sem travamentos. A posição do GPS foi obtida com o mesmo programa, ainda sobre o teste 7. Instalar vindo direto do sistema da Samsung, ainda não foi testado.
 
 | Funciona | Não testado |
 |---|---|
@@ -26,13 +26,13 @@ Arquivo: `lineage-16.0-v3-gtexslte-wifi-teste8.zip` (439.461.001 bytes), na pág
 4. Baixe o ZIP e confira se ele chegou inteiro. No PowerShell do Windows:
 
    ```powershell
-   Get-FileHash .\lineage-16.0-v3-gtexslte-wifi-teste8.zip
+   Get-FileHash .\lineage-16.0-v3-gtexslte-wifi-teste9.zip
    ```
 
    O resultado deve ser exatamente:
 
    ```
-   8725D2FA3578DA45E0E126C28CC702BCC9528AFA3DC7D7B0AF9857B7DF3B8797
+   9693658CB802752E586B35518161C6E271472F80E3DCBD451E359FE490793669
    ```
 
 5. Copie o ZIP para um microSD, sem descompactar, e deixe uns 8 GB livres para o backup.
@@ -52,12 +52,12 @@ Se aparecer o recovery da Samsung, você ainda não tem o TWRP. Siga a parte "Op
 4. Deslize e espere terminar sem erro em vermelho.
 5. Copie a pasta `TWRP` do cartão para o PC. Não publique nem compartilhe esse backup.
 
-## 4a. Atualizar (quem já usa os testes 1 a 7)
+## 4a. Atualizar (quem já usa os testes 1 a 8)
 
-**Não faça Wipe.** Seus aplicativos e configurações continuam. O GPS e o modem já estão neste pacote: não instale depois os ZIPs separados deles. Os outros ZIPs auxiliares saem com a atualização; se quiser um deles de volta, instale de novo, na versão que aceita o teste 8.
+**Não faça Wipe.** Seus aplicativos e configurações continuam. O GPS e o modem já estão neste pacote: não instale depois os ZIPs separados deles. Os outros ZIPs auxiliares saem com a atualização; se quiser um deles de volta, instale de novo, na versão que aceita o teste 9.
 
 1. No TWRP, toque em **Install**, escolha o microSD e o ZIP, e deslize.
-2. A tela deve mostrar `dataydes: v3 corrigido + F-Droid (teste 8)`.
+2. A tela deve mostrar `dataydes: v3 corrigido + F-Droid (teste 9)`.
 3. Se terminar sem erro, toque em **Reboot System**. Se o TWRP oferecer instalar um aplicativo, recuse.
 
 ## 4b. Instalar do zero (quem vem da Samsung ou de outra ROM)
@@ -91,4 +91,4 @@ A base é o LineageOS 16.0 v3 de [Simi4/t285-lineage](https://github.com/Simi4/t
 
 ---
 
-**English summary.** Install at your own risk; this is a study project made with AI help, tested on a single SM-T285M. SM-T285 (`gtexslte`) only, and the ZIP does **not** check the model. GPS works outdoors. SIM, LTE, SMS and calls are untested: do not rely on it for emergency calls. In TWRP: back up Boot, System, Data, EFS, Modem and NV; then flash the ZIP. Do a factory reset first unless you are updating from teste 1–7. SHA-256: `8725d2fa3578da45e0e126c28cc702bcc9528afa3dc7d7b0af9857b7df3b8797`.
+**English summary.** Install at your own risk; this is a study project made with AI help, tested on a single SM-T285M. SM-T285 (`gtexslte`) only, and the ZIP does **not** check the model. GPS works outdoors. SIM, LTE, SMS and calls are untested: do not rely on it for emergency calls. In TWRP: back up Boot, System, Data, EFS, Modem and NV; then flash the ZIP. Do a factory reset first unless you are updating from teste 1–8. SHA-256: `9693658cb802752e586b35518161c6e271472f80e3dcbd451e359fe490793669`.
