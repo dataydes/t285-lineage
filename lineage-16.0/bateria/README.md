@@ -19,7 +19,7 @@ Kernel v4, one night, clean teste 8, unplugged, Wi-Fi on, no SIM card, 24,934 s:
 late. From 23:25 to 00:25 the tablet woke up every 2 to 4 seconds and used about 42 mAh in that hour. Cause, from the
 system logs: Wi-Fi dropped at 23:16 and 23:51 (driver reason 196, unexplained). While disconnected with the screen off,
 Android asks for a PNO scan, which this driver does not support, and `WifiConnectivityManager` retries it every 2 s. Only
-its 20-minute watchdog reconnects. The original kernel was only measured for 17
+its 20-minute watchdog reconnects. `../wifi-espera` changes that; its effect on battery was not measured. The original kernel was only measured for 17
 minutes, so the two averages are not a controlled comparison.
 
 Cause: any aborted suspend ran the late_resume handlers with the screen off. They powered the panel on and sent a
@@ -34,3 +34,5 @@ When measuring:
 `medir-sono.sh` (root, kernel v4 only, started from Termux) refuses to run on the charger, sets an RTC alarm, turns the
 screen off, measures 16 minutes and prints the time asleep, the charge used according to the gauge's own counter, what
 kept the tablet awake and how late the alarm was. It needs the alarm because `sleep` stops counting during suspend.
+
+`noite.sh <seconds> <alarms>` with `Alarme.java` is the overnight version, with silent alarms, run from adb.

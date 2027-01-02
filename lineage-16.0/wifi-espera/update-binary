@@ -1,0 +1,24 @@
+#!/sbin/sh
+# Replaces /system/framework/wifi-service.jar on the SM-T285 and reads it back. Filled in by pack.sh.
+OUT=/proc/self/fd/$2
+say() { echo "ui_print $1" > $OUT; echo "ui_print" > $OUT; }
+S=/system
+F=$S/framework/wifi-service.jar
+die() { say "ERRO: $1"; rm -f $F.novo; umount /system 2>/dev/null; exit 1; }
+soma() { md5sum < $1 | cut -c1-32; }
+
+say "dataydes: @TITULO@"
+umount /system 2>/dev/null
+mount -t ext4 -o rw /dev/block/platform/sdio_emmc/by-name/SYSTEM /system || die "nao consegui montar /system"
+grep -q "gtexslte" $S/build.prop || die "este sistema nao e o do SM-T285"
+[ "$(soma $F)" = @MD5@ ] && { umount /system; say "Ja estava instalado. Nada foi alterado."; exit 0; }
+[ "$(soma $F)" = @ANTES@ ] || die "o arquivo atual nao e o conhecido. Nada foi alterado"
+unzip -p "$3" wifi-service.jar > $F.novo && [ "$(soma $F.novo)" = @MD5@ ] || die "sem espaco ou ZIP corrompido. Nada foi alterado"
+chown 0:0 $F.novo && chmod 644 $F.novo || die "permissoes. Nada foi alterado"
+chcon u:object_r:system_file:s0 $F.novo 2>/dev/null
+sync
+mv -f $F.novo $F || die "nao consegui trocar o arquivo"
+sync
+[ "$(soma $F)" = @MD5@ ] || die "a gravacao nao confere, instale de novo"
+umount /system
+say "Pronto. O primeiro inicio demora um pouco mais."

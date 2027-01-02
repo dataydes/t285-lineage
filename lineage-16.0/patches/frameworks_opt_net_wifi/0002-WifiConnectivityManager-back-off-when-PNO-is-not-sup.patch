@@ -1,0 +1,102 @@
+From d8cc2f7bc7305a416f9edf39797b1713eb0f3b49 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 2 Jan 2027 09:03:35 +0000
+Subject: [PATCH] WifiConnectivityManager: back off when PNO is not supported
+
+With the screen off and no Wi-Fi connection, a device without PNO asked for
+it every 2 seconds until deep doze, and only the 20 minute watchdog scanned.
+Scan instead, 1, 2, 4, 8 and then 16 minutes apart.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01TucBds5fhDZiu5yrMK3tjD
+---
+ .../server/wifi/WifiConnectivityManager.java  | 31 ++++++++++++++++++-
+ 1 file changed, 30 insertions(+), 1 deletion(-)
+
+diff --git a/service/java/com/android/server/wifi/WifiConnectivityManager.java b/service/java/com/android/server/wifi/WifiConnectivityManager.java
+index 2421561..7d8e81c 100644
+--- a/service/java/com/android/server/wifi/WifiConnectivityManager.java
++++ b/service/java/com/android/server/wifi/WifiConnectivityManager.java
+@@ -106,6 +106,10 @@ public class WifiConnectivityManager {
+     // every WATCHDOG_INTERVAL_MS to start a single scan. This is
+     // to prevent caveat from things like PNO scan.
+     private static final int WATCHDOG_INTERVAL_MS = 20 * 60 * 1000; // 20 minutes
++    // Without PNO support, scan while the screen is off and Wi-Fi is disconnected, with a delay
++    // that doubles from the first value to the second.
++    private static final int NO_PNO_RETRY_START_DELAY_MS = 60 * 1000; // 1 minute
++    private static final int NO_PNO_RETRY_MAX_DELAY_MS = 16 * 60 * 1000; // 16 minutes
+     // Restricted channel list age out value.
+     private static final int CHANNEL_LIST_AGE_MS = 60 * 60 * 1000; // 1 hour
+     // This is the time interval for the connection attempt rate calculation. Connection attempt
+@@ -158,6 +162,8 @@ public class WifiConnectivityManager {
+     private boolean mUntrustedConnectionAllowed = false;
+     private int mScanRestartCount = 0;
+     private int mSingleScanRestartCount = 0;
++    // Last delay used without PNO support. 0 until a PNO request is refused.
++    private int mNoPnoRetryDelay = 0;
+     private int mTotalConnectivityAttemptsRateLimited = 0;
+     private String mLastConnectionAttemptBssid = null;
+     private int mPeriodicSingleScanInterval = PERIODIC_SCAN_INTERVAL_MS;
+@@ -209,7 +215,7 @@ public class WifiConnectivityManager {
+     private final AlarmManager.OnAlarmListener mRestartScanListener =
+             new AlarmManager.OnAlarmListener() {
+                 public void onAlarm() {
+-                    startConnectivityScan(SCAN_IMMEDIATELY);
++                    restartScanHandler();
+                 }
+             };
+ 
+@@ -468,6 +474,12 @@ public class WifiConnectivityManager {
+             localLog("PnoScanListener onFailure:"
+                     + " reason: " + reason + " description: " + description);
+ 
++            // The PNO scan is not supported: asking again in 2 seconds can only fail again.
++            if (reason == WifiScanner.REASON_INVALID_REQUEST) {
++                scheduleScanWithoutPno();
++                return;
++            }
++
+             // reschedule the scan
+             if (mScanRestartCount++ < MAX_SCAN_RESTART_ALLOWED) {
+                 scheduleDelayedConnectivityScan(RESTART_SCAN_DELAY_MS);
+@@ -942,6 +954,7 @@ public class WifiConnectivityManager {
+ 
+     // Start a periodic scan when screen is on
+     private void startPeriodicScan(boolean scanImmediately) {
++        mNoPnoRetryDelay = 0;
+         mPnoScanListener.resetLowRssiNetworkRetryDelay();
+ 
+         // No connectivity scan if auto roaming is disabled.
+@@ -1055,6 +1068,21 @@ public class WifiConnectivityManager {
+ 
+     }
+ 
++    // Set up the next scan for when PNO is not supported
++    private void scheduleScanWithoutPno() {
++        mNoPnoRetryDelay = Math.min(NO_PNO_RETRY_MAX_DELAY_MS,
++                Math.max(NO_PNO_RETRY_START_DELAY_MS, mNoPnoRetryDelay * 2));
++        scheduleDelayedConnectivityScan(mNoPnoRetryDelay);
++    }
++
++    // Delayed scan timer handler
++    private void restartScanHandler() {
++        if (mNoPnoRetryDelay != 0 && !mScreenOn && mWifiState == WIFI_STATE_DISCONNECTED) {
++            startSingleScan(true, WIFI_WORK_SOURCE);
++        }
++        startConnectivityScan(SCAN_IMMEDIATELY);
++    }
++
+     // Start a connectivity scan. The scan method is chosen according to
+     // the current screen state and WiFi state.
+     private void startConnectivityScan(boolean scanImmediately) {
+@@ -1145,6 +1173,7 @@ public class WifiConnectivityManager {
+         mWifiState = state;
+ 
+         if (mWifiState == WIFI_STATE_CONNECTED) {
++            mNoPnoRetryDelay = 0;
+             mOpenNetworkNotifier.handleWifiConnected();
+             mCarrierNetworkNotifier.handleWifiConnected();
+         }
+-- 
+2.43.0
+

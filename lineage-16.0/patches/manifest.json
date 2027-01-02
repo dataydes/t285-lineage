@@ -104,7 +104,7 @@
       "path": "frameworks/opt/net/wifi",
       "url": "https://github.com/LineageOS/android_frameworks_opt_net_wifi",
       "base": "7e910fab73e5dbb3ca58fc3512ab91d15dbe96d8",
-      "count": 1,
+      "count": 2,
       "patches": "lineage-16.0/patches/frameworks_opt_net_wifi"
     }
   ]

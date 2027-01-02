@@ -9,9 +9,9 @@ Todos podem ajudar, mesmo sem experiência com firmware: a inteligência artific
 
 *Our goal is to reduce electronics obsolescence. Anyone can help improve and modernize older devices, using AI as a helper.*
 
-## O que este fork acrescenta (até o teste 10)
+## O que este fork acrescenta (até o teste 11)
 
-Correções para o Android 9 (`lineage-16.0-v3`), testadas em um único **SM-T285M**, onde o pacote completo do teste 8 foi instalado por cima do teste 7 e também do zero, e iniciou sem travamentos. O teste 10 junta a ele um kernel modificado, que rodou uma noite nesse tablet, e um ajuste no script de velocidade. **O pacote do teste 10 ainda não foi instalado.**
+Correções para o Android 9 (`lineage-16.0-v3`), testadas em um único **SM-T285M**, onde o pacote completo do teste 8 foi instalado por cima do teste 7 e também do zero, e iniciou sem travamentos. O teste 11 junta a ele um kernel modificado, que rodou uma noite nesse tablet, um ajuste no script de velocidade e uma correção na busca de redes Wi-Fi, testada só em simulação. **O pacote do teste 11 ainda não foi instalado.**
 
 **Para instalar ou atualizar, siga o [passo a passo](INSTALAR.md), por sua conta e risco.**
 
@@ -30,7 +30,7 @@ Correções para o Android 9 (`lineage-16.0-v3`), testadas em um único **SM-T28
 
 **Publicado sem testar, e sem previsão de teste por aqui:** sinal, 4G, SMS e ligações com chip; instalação vindo direto do sistema da Samsung; alguns dias de uso contínuo; GPS em movimento.
 
-**Defeitos conhecidos:** com a tela apagada e o Wi-Fi ligado, mas sem rede conhecida por perto, o tablet acorda a cada 2 segundos e gasta mais bateria. O atalho do navegador já falhou uma vez depois de uma instalação do zero, e a causa não foi provada.
+**Defeitos conhecidos:** com a tela apagada e o Wi-Fi ligado, mas sem rede conhecida por perto, o tablet acordava a cada 2 segundos e gastava mais bateria; [`wifi-espera`](lineage-16.0/wifi-espera) traz a correção, ainda não testada em tablet. O atalho do navegador já falhou uma vez depois de uma instalação do zero, e a causa não foi provada.
 
 *In short: a study fork, made with AI help, that fixes Wi-Fi, browser, Bluetooth, video recording, GPS, battery use and RAM speed on the Android 9 port. The modem starts, but SIM, LTE, SMS and calls are untested, and so are several days of use.*
 
