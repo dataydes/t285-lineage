@@ -2,7 +2,7 @@
 
 **Sintoma:** o tablet recebe IP e DNS, mas nenhum site abre. O log mostra:
 
-    Netd: Error adding route 0.0.0.0/0 -> 192.168.0.1 wlan0 to table 1012: Network is unreachable
+    Netd: Error adding route 0.0.0.0/0 -> <router> wlan0 to table 1012: Network is unreachable
 
 **Causa:** ao criar uma rota, o kernel confere se alcança o roteador consultando as regras de
 roteamento. No Android 9, as regras do `netd` valem só para `iif lo` (tráfego do próprio aparelho).

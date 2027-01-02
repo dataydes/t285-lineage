@@ -1,6 +1,8 @@
 # Wi-Fi: no wakeup every 2 seconds without a connection
 
-Made with AI help. **Not tested on a tablet yet**, only in a simulation that runs the changed class with a fake clock.
+Made with AI help. Tested in a simulation that runs the changed class with a fake clock. On the
+tablet (teste 11) it boots and connects, but the delays were not measured. In one short rehearsal without a network the
+tablet took several minutes longer than planned to come back; the cause was not found.
 
 The sprdwl driver has no PNO (scan by the chip while the system sleeps) and `config_wifi_background_scan_support` is
 false. With the screen off, a saved network and no connection, `WifiConnectivityManager` asks for PNO anyway, is told

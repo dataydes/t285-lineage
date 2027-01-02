@@ -8,7 +8,7 @@ Arquivo: `lineage-16.0-v3-gtexslte-teste11.zip` (439.358.290 bytes), na página 
 
 **Só para o SM-T285 (`gtexslte`).** Confira o modelo na etiqueta traseira. O SM-T285M, a versão latino-americana, também serve e é o modelo em que tudo foi testado. Depois de instalado, o Android mostra "SM-T285" nos dois casos, então vale o que está na etiqueta. **O ZIP não verifica o modelo**, então não vai impedir você de instalá-lo no aparelho errado. Não use no SM-T280 (só Wi-Fi) nem no SM-T285YD.
 
-**O que foi testado:** um único tablet, um SM-T285M (América Latina, banda base `T285MUBU0ARA1`) com TWRP 3.0.2-1, nos dias 1 e 2 de janeiro de 2027. **O pacote do teste 11 ainda não foi instalado.** Ele é o teste 8 com três mudanças: um kernel modificado, um ajuste no script que compila os aplicativos e uma correção na busca de redes Wi-Fi, que só rodou em simulação. O teste 8 entrou como atualização do teste 7, sem Wipe, e depois do zero, já com esse kernel; nos dois casos iniciou sem travamentos.
+**O que foi testado:** um único tablet, um SM-T285M (América Latina, banda base `T285MUBU0ARA1`) com TWRP 3.0.2-1, nos dias 1 e 2 de janeiro de 2027. O teste 11 é o teste 8 com três mudanças: um kernel modificado, um ajuste no script que compila os aplicativos e uma correção na busca de redes Wi-Fi. O teste 11 entrou como atualização do teste 8, sem Wipe, e iniciou sem travamentos, com Wi-Fi, câmeras, som, GPS e modem respondendo. O teste 11 não foi instalado do zero. O teste 8 entrou como atualização do teste 7, sem Wipe, e depois do zero, já com esse kernel; nos dois casos iniciou sem travamentos.
 
 | Aprovado no teste 8 | Detalhe |
 |---|---|
@@ -31,7 +31,8 @@ Os testes desta tabela foram feitos com o kernel original. Com o kernel do teste
 
 **Defeitos conhecidos:**
 
-- Com a tela apagada e o Wi-Fi ligado, mas sem rede conhecida por perto, o tablet acordava a cada 2 segundos e gastava mais bateria. O teste 11 traz uma correção, **ainda não testada em tablet**. Se notar gasto alto fora de casa, desligue o Wi-Fi.
+- Com a tela apagada e o Wi-Fi ligado, mas sem rede conhecida por perto, o tablet acordava a cada 2 segundos e gastava mais bateria. O teste 11 traz uma correção, **que não teve um teste longo no tablet**. Se notar gasto alto fora de casa, desligue o Wi-Fi.
+- Depois de ficar sem rede, o tablet pode demorar vários minutos para reconectar ao Wi-Fi sozinho. Isso aconteceu em um ensaio, e a causa não foi provada. Se não quiser esperar, abra as configurações de Wi-Fi e toque na sua rede.
 - O atalho do navegador que vem na tela inicial já deixou de responder depois de uma instalação do zero, e a causa não foi provada. Se acontecer, abra o Navegador pela lista de aplicativos e arraste um atalho novo.
 
 **Não conte com este tablet para ligações de emergência.** O modem só foi testado sem chip.
@@ -113,4 +114,4 @@ A base é o LineageOS 16.0 v3 de [Simi4/t285-lineage](https://github.com/Simi4/t
 
 ---
 
-**English summary.** Install at your own risk; this is a study project made with AI help, tested on a single SM-T285M. SM-T285 (`gtexslte`) only, and the ZIP does **not** check the model. This exact ZIP has not been installed yet: it is teste 8, which was, plus a modified kernel that ran for one night and a Wi-Fi scan fix that only ran in a simulation. Video with sound, wired and Bluetooth headphones, Wi-Fi and outdoor GPS passed on teste 8, and the IMEI is unchanged. Still untested: anything with a SIM (signal, LTE, SMS, calls), installing straight from Samsung firmware, and several days of use. Do not rely on it for emergency calls. In TWRP: back up Boot, System, Data, EFS, Modem and NV; then flash the ZIP. Do a factory reset first unless you are updating from teste 1–10. SHA-256: `7f182ff52f72cc801ada85ee901489ed065f48289061d7f4ee0a63c38836f9c4`.
+**English summary.** Install at your own risk; this is a study project made with AI help, tested on a single SM-T285M. SM-T285 (`gtexslte`) only, and the ZIP does **not** check the model. teste 11 was installed over teste 8 without a wipe and starts without crashes; it was not installed clean. It is teste 8 plus a modified kernel that ran for one night and a Wi-Fi scan fix that had no long test. Video with sound, wired and Bluetooth headphones, Wi-Fi and outdoor GPS passed on teste 8, and the IMEI is unchanged. Still untested: anything with a SIM (signal, LTE, SMS, calls), installing straight from Samsung firmware, and several days of use. Do not rely on it for emergency calls. In TWRP: back up Boot, System, Data, EFS, Modem and NV; then flash the ZIP. Do a factory reset first unless you are updating from teste 1–10. SHA-256: `7f182ff52f72cc801ada85ee901489ed065f48289061d7f4ee0a63c38836f9c4`.
